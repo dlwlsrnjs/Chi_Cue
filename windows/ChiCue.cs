@@ -26,7 +26,7 @@ internal static class ChiCue {
         foreach (string line in entries) {
             string[] fields=line.Split(new char[]{' '}, StringSplitOptions.RemoveEmptyEntries);
             string file=Path.Combine(dir,"component.zip");
-            status(String.Format("구성 요소 준비 중  {0} / {1}    {2}",++n,entries.Length,fields[0].Split('-')[0]));
+            status(String.Format("구성 요소 준비 중  {0} / {1}    {2}",++n,entries.Length,fields[0].Split(new char[]{'-'}, StringSplitOptions.None)[0]));
             fetch(fields[2],file);
             using (var input = File.OpenRead(file))
                 if (Hash(input)!=fields[1]) throw new InvalidDataException("다운로드 파일 검증 실패: "+fields[0]);
