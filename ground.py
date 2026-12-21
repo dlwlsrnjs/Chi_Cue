@@ -262,6 +262,12 @@ if __name__ == "__main__":
     ap.add_argument("--max-memory", default=os.environ.get("OPENCUA_MAX_MEMORY", ""),
                     help="optional transformers max_memory, e.g. 0:50GiB,1:22GiB,cpu:120GiB")
     a = ap.parse_args()
+    if a.device.startswith("cuda"):
+        if not torch.cuda.is_available():
+            raise SystemExit("No CUDA device. Run studio.py check ground.")
+        with torch.cuda.device(a.device):
+            if not torch.cuda.is_bf16_supported() or torch.cuda.mem_get_info()[0] < 66905598456:
+                raise SystemExit("Insufficient VRAM or BF16 support for the single-GPU 32B model.")
     load(a.device, max_pixels=a.max_pixels, max_memory=a.max_memory)
     from waitress import serve
     print(f"opencua server on 127.0.0.1:{a.port}", flush=True)

@@ -10,7 +10,20 @@
 | Agent S3와 OpenCUA 설치 및 실행 | [에이전트 가이드](AGENT.md) |
 | 검수·선정·익명 파일 내보내기 | [검수 방법](#검수와-내보내기) |
 
-## 1. 준비
+## 빠른 시작
+
+[운영체제별 설치와 GPU 연결](SETUP.md)에서 PC 역할에 맞는 환경을 고른다. Windows 사람 촬영은 **human_windows.bat**을 실행한다. 아래는 프로젝트 루트에서 실행하는 자동 설치 방식이다.
+
+```bash
+python studio.py setup human
+python studio.py test
+python studio.py demo
+python studio.py human S01
+```
+
+에이전트 클라이언트는 `python studio.py setup client`, GPU 서버는 `python studio.py setup ground`를 사용한다. 전체 설치는 `python studio.py setup all`이다. 설치 후에는 setup 단계를 건너뛸 수 있다.
+
+## 1. 수동 설치를 원하는 경우
 
 사람 촬영과 데모에는 Python 3.11, 화면이 있는 PC(사람 촬영), 설치 시 인터넷이 필요하다. 실험 PC에는 한글 글꼴을 설치하고 100% 배율에서 1280×720 본문과 창 테두리가 모두 보이게 한다. 1920×1080 이상을 권장한다. Chromium과 FFmpeg는 아래 설치 과정에서 준비된다.
 

@@ -130,7 +130,7 @@ def run(page, agent, report, deadline):
         info, actions = agent.predict(instruction=report['prompt'],
                                       observation={'screenshot':page.screenshot()})
         code = actions[0] if actions else 'FAIL'
-        report['trace'].append(dict(step=step, action=code, plan=info.get('executor_plan','')))
+        report['trace'].append(dict(step=step, action=code, plan=info.get('plan_code', info.get('executor_plan',''))))
         if code.strip() in ('DONE','FAIL') or time.monotonic() >= deadline:
             break
         apply_action(driver, code)
