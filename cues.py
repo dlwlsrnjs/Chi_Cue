@@ -59,8 +59,8 @@ CUE_PROMPTS = {
         "C6 mistakes and recovery: make exactly one small non-fatal mistake in "
         "the early or middle part of the task, make it visible, and immediately "
         "recover before continuing. Examples include opening a nearby wrong "
-        "candidate, briefly choosing the wrong field, or typing one harmless "
-        "character and correcting it. Do not make a second mistake and do not "
+        "candidate or briefly choosing the wrong field. "
+        "Do not make a second mistake and do not "
         "create a meaning-changing final error."
     ),
 }

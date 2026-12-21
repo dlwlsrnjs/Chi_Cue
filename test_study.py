@@ -26,6 +26,24 @@ class Study(unittest.TestCase):
         self.assertFalse(executor_profile_for('BASE')['typing'])
         self.assertEqual(executor_profile_for('C1')['undershoot_prob'],0.35)
 
+    def test_selection(self):
+        group=[(dict(run=k,started_ns=t,condition='BASE',status='MANUAL_REVIEW'),k)
+               for k,t in [('later',200),('first',100)]]
+        rows={k:dict(cue='PASS') for _,k in group}
+        raters=[{k:dict.fromkeys(review.CRITERIA,'2') for _,k in group} for _ in range(2)]
+        self.assertEqual(review.winner(group,rows,raters)[:3],(-24,100,'first'))
+        raters[1]['first']['validity']='1'
+        self.assertEqual(review.winner(group,rows,raters)[2],'later')
+        raters[0]['later']['integrity']='3'
+        with self.assertRaises(ValueError):
+            review.winner(group,rows,raters)
+        human=[(dict(run=k,session='one',take=t,condition='HUMAN',status='MANUAL_REVIEW'),k)
+               for k,t in [('b',2),('a',1)]]
+        rows={k:dict(privacy='PASS',capture='PASS',task='PASS') for _,k in human}
+        self.assertEqual(review.winner(human,rows,[])[2],'a')
+        rows['a']['task']='FAIL'
+        self.assertEqual(review.winner(human,rows,[])[2],'b')
+
     def test_browser(self):
         with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
             browser=pw.chromium.launch()
@@ -34,6 +52,13 @@ class Study(unittest.TestCase):
                 self.assertTrue(p.locator('main').inner_text())
                 p.close()
             p=task_page(browser,'search')
+            p.mouse.click(5,5)
+            p.mouse.move(5,105)
+            p.mouse.click(105,105)
+            m=p.evaluate('finishMetrics().metrics')
+            self.assertAlmostEqual(m['curvature'],2**0.5)
+            p.mouse.click(5,5)
+            self.assertEqual(p.evaluate('study.metrics.revisits'),1)
             d=agent.executor(p,'C3',42)
             p.focus('#answer')
             agent.apply_action(d,"import pyautogui; pyautogui.write('C-212')")
@@ -77,8 +102,8 @@ class Study(unittest.TestCase):
                 with review.SHEET.open(encoding='utf-8-sig') as f:
                     rows=list(csv.DictReader(f))
                 self.assertEqual(len(rows),2)
-                first=next(r for r in rows if r['take']=='1')
-                first.update(select='YES',privacy='PASS',task='PASS',capture='PASS')
+                for row in rows:
+                    row.update(privacy='PASS',task='PASS',capture='PASS')
                 with review.SHEET.open('w',encoding='utf-8-sig',newline='') as f:
                     w=csv.DictWriter(f,fieldnames=review.FIELDS)
                     w.writeheader()

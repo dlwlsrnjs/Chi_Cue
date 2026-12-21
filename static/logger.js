@@ -1,19 +1,64 @@
-// Only counts, never a participant's typed text.
-const metrics = {clicks:0, backspaces:0, scrollReversals:0, scrollEvents:0,
-                 pointerDistance:0, lostFocus:0, resized:0};
-let prev, y0=0, direction=0;
+// No key values, DOM text, or form values. Reset after the human briefing.
+const metrics = {};
+let prev, lastClick, y0, direction, targets, actions, chords;
 window.study = {metrics, submitted:false, aborted:false};
+function resetMetrics() {
+  Object.assign(metrics, {clicks:0, backspaces:0, scrollReversals:0, scrollEvents:0,
+    pointerDistance:0, lostFocus:0, resized:0, revisits:0});
+  prev = lastClick = null;
+  y0 = scrollY;
+  direction = 0;
+  targets = new Map();
+  actions = [];
+  chords = [];
+}
+resetMetrics();
+function travel(x,y) {
+  if(prev) metrics.pointerDistance+=Math.hypot(x-prev.x,y-prev.y);
+  prev={x,y};
+}
+function action() { actions.push(performance.now()); }
+function finishMetrics() {
+  const gaps = actions.slice(1).map((t,i)=>t-actions[i]).filter(d=>d>300);
+  const mean = a => a.reduce((s,v)=>s+v,0)/a.length;
+  const avg = mean(gaps);
+  metrics.pauseCV = gaps.length>=2 ? Math.sqrt(mean(gaps.map(g=>(g-avg)**2)))/avg : null;
+  metrics.pauseGaps = gaps.length;
+  metrics.curvature = chords.length ? mean(chords) : null;
+  metrics.curvatureSegments = chords.length;
+  metrics.distanceKpx = metrics.pointerDistance/1000;
+  return window.study;
+}
 window.__HONEY_LOGGER__ = {
   submit(ok) { if(ok) study.submitted=true; },
   flush() {}
 };
 window.addEventListener('blur',()=>metrics.lostFocus++);
 window.addEventListener('resize',()=>metrics.resized++);
-document.addEventListener('click',()=>metrics.clicks++,true);
+document.addEventListener('click',e=>{
+  action();
+  metrics.clicks++;
+  const el = e.target.closest('button,a,input,select,textarea,[role="option"]') || e.target;
+  const id = el.dataset.k ? 'article:'+el.dataset.k : el.id || el;
+  const count = (targets.get(id)||0)+1;
+  targets.set(id,count);
+  if(count===2) metrics.revisits++;
+  const x=e.clientX, y=e.clientY;
+  if(!e.detail) return;
+  travel(x,y);
+  if(lastClick) {
+    const chord=Math.hypot(x-lastClick.x,y-lastClick.y);
+    if(chord>40) chords.push((metrics.pointerDistance-lastClick.distance)/chord);
+  }
+  lastClick={x,y,distance:metrics.pointerDistance};
+},true);
 document.addEventListener('keydown',e=>{
+  action();
   if(e.key==='Escape') study.aborted=true;
   if(e.key==='Backspace') metrics.backspaces++;
 },true);
+document.addEventListener('input',action,true);
+document.addEventListener('wheel',action,true);
 window.addEventListener('scroll',()=>{
   const d=Math.sign(scrollY-y0);
   if(d && d===-direction) metrics.scrollReversals++;
@@ -29,7 +74,7 @@ document.body.appendChild(cursor);
 document.head.insertAdjacentHTML('beforeend','<style>* {cursor:none!important}</style>');
 document.addEventListener('mousemove',e=>{
   const x=e.clientX,y=e.clientY;
-  if(prev) metrics.pointerDistance+=Math.hypot(x-prev.x,y-prev.y);
-  prev={x,y};
+  travel(x,y);
+
   cursor.style.transform='translate('+x+'px,'+y+'px)';
 },true);

@@ -1,6 +1,6 @@
 # Chi_Cue · GUI 행동 영상 제작
 
-같은 웹 과제를 사람과 에이전트가 독립적으로 수행하고, 브라우저 본문만 무음 MP4로 저장한다. 2026-12-04 원고 *Cue-Enhanced GUI-Agent Videos Often Outranked Human Videos in Matched Human-Likeness Judgments*와 부록 S2·S4를 기준으로 재구성한 **신규 녹화용** 도구다. 과거 실험 영상, 참가자 정보, 모델 가중치, API 키는 포함하지 않는다.
+같은 웹 과제를 사람과 에이전트가 독립적으로 수행하고, 브라우저 본문만 무음 MP4로 저장한다. 제출 PDF *Cue-Enhanced GUI-Agent Videos Often Outranked Human Videos in Matched Human-Likeness Judgments*와 §3.2, 표 3·16·17, 부록 B.3를 기준으로 재구성한 **신규 녹화용** 도구다. 과거 실험 영상, 참가자 정보, 모델 가중치, API 키는 포함하지 않는다.
 
 | 작업 | 시작점 |
 |---|---|
@@ -68,15 +68,17 @@ python record.py list
 
 ```bash
 python review.py sheet
-# outputs/review.csv를 UTF-8 CSV로 편집하고 저장
+# outputs/review.csv와 rater1.csv, rater2.csv를 UTF-8 CSV로 편집하고 저장
 python review.py export
 ```
 
 - sheet는 새 실행만 추가한다. 여러 PC에서 찍었다면 각 PC의 outputs 아래 하위 경로를 그대로 합친 뒤 중앙에서 표를 만든다. 검수 중인 표는 별도 백업한다.
 - 자동 상태 MANUAL_REVIEW는 수동 검수 대기다. INCOMPLETE는 미제출·오류, CHECK_CAPTURE는 포커스·리사이즈·프레임 문제다. 그 밖의 CHECK 항목은 해당 단서 로그를 확인한다. 제출 버튼만으로 내용 정답을 보장하지 않는다.
-- 영상을 직접 확인하고 privacy(개인정보 없음), task(지시 전체 이행), capture(화질·커서·누락 없음)에 각각 PASS 또는 FAIL을 입력한다. 에이전트는 consistency(사람과 화면 일치), leakage(출처 노출 없음), comparability(동일 조건), cue(배정 조작 충족, BASE는 추가 지시 없음)도 판정한다.
-- rating과 note에 기술 평가와 근거를 기록한다. 사람은 첫 적격 시도, 에이전트는 셀별 기술 평가 최고 후보 한 개에만 select 열을 YES로 표시한다. 순번, 최고점, 동점 처리는 연구자가 확인한다. 사람처럼 보이는 정도는 선정 기준에서 제외한다.
-- export는 자동 상태, 수동 PASS, 중복 슬롯, SHA-256을 검사해 `outputs/blind/V###.mp4`만 복사한다. 일부 슬롯만으로도 실행되므로 최종 출력이 **100 / 100**인지 확인한다. 기존 blind 폴더는 덮어쓰지 않는다. 평가자에게 검수표나 이 저장소를 함께 제공하면 조건을 추론할 수 있다.
+- 사람은 review.csv의 privacy, task, capture에 각각 PASS 또는 FAIL을 입력한다. 같은 세션의 녹화 2개를 모두 검수한다. 프로그램은 세 기준을 모두 통과한 첫 시도를 고른다.
+- 에이전트는 자동 검사 후 review.csv의 cue에 PASS 또는 FAIL을 기록한다. C6은 실수 한 번과 즉시 복구를 확인한 뒤 run.json의 trace에서 mistake_step과 recovery_step에 해당하는 단계 번호를 옮긴다. 번호는 0부터 시작한다.
+- 적격 에이전트 영상은 연구자 2명이 각각 rater1.csv, rater2.csv에서 [6개 기술 항목](PROTOCOL.md#후보-선정)을 독립적으로 채점한다. cue 탈락 후보는 점수를 비워 둔다. 두 파일의 run 번호를 유지한다.
+- export는 24점 만점 최고점과 동점 시 가장 이른 녹화 시각을 적용하고, 선택한 파일의 SHA-256을 확인한다. outputs/selection.csv에 결정 근거를 기록하고 outputs/blind/V###.mp4만 평가용으로 복사한다. 일부 슬롯만으로도 실행되므로 최종 출력이 **100 / 100**인지 확인한다. 기존 blind 폴더는 덮어쓰지 않는다. 재실행 전 기존 blind와 selection.csv를 함께 백업한다.
+- 이전 버전의 검수표는 별도 보관 후 sheet로 새 표를 만든다. started_ns가 없는 과거 에이전트 실행은 동점 순서를 보증할 수 없으므로 새 수집과 분리한다. 평가자에게 검수표나 이 저장소를 함께 제공하지 않는다.
 
 ## 검증 범위
 

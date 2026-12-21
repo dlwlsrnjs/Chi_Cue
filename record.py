@@ -55,11 +55,12 @@ def record(browser, scenario, condition, take, planner=None, session=None):
         if page.evaluate('study.aborted'):
             page.close()
             return False
-        page.evaluate('for (const k in study.metrics) study.metrics[k]=0')
+        page.evaluate('resetMetrics()')
         report['instructions_ko'] = goal
     print('Recording:', out, flush=True)
     with tempfile.TemporaryDirectory(dir=out) as tmp:
         rec = Recorder(page, Path(tmp))
+        report['started_ns'] = time.time_ns()
         rec.start()
         try:
             page.wait_for_timeout(250)
@@ -75,13 +76,20 @@ def record(browser, scenario, condition, take, planner=None, session=None):
             report['error'] = type(exc).__name__
             raise
         finally:
-            state = page.evaluate('study')
+            state = page.evaluate('finishMetrics()')
             if state['aborted']:
                 print('Aborted. No video saved.')
             else:
                 report.update(state)
                 report.update(rec.finish(out/'video.mp4'))
                 report['status'] = audit(report)
+                m = report['metrics']
+                report['review_flags'] = [name for name,flag in (
+                    ('no_scroll_reversal', condition=='C4' and not m['scrollReversals']),
+                    ('no_revisited_target', condition=='C5' and not m['revisits']),
+                    ('check_mistake_and_recovery', condition=='C6'),
+                    ('unexpected_backspace', planner is not None and condition!='C3' and m['backspaces'])
+                ) if flag]
                 (out/'run.json').write_text(json.dumps(report, ensure_ascii=False,
                                               indent=2), encoding='utf8')
                 print(report['status'], round(report['seconds'],2), 's')
