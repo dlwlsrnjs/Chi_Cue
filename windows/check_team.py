@@ -1,5 +1,8 @@
 """End-to-end test of the downloaded EXE on a disposable Windows desktop."""
 import csv
+import io
+import zipfile
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -57,9 +60,26 @@ for number,(sid,c,v,take) in enumerate(steps,1):
     assert r['condition']==('HUMAN' if c=='HUMAN' else 'PILOT_'+c)
     assert r['submitted'] and not r['aborted'] and digest(path.with_name('video.mp4'))==r['sha256']
     assert sessions.setdefault(v,r['session'])==r['session']
+    if number<40:
+        assert not list(out.rglob('*.zip'))
     print('Verified',title,v,c,take)
 assert '40회 모두' in dismiss(proc)
+archive=out/'delivery'/owner/f'ChiCue_{owner}_40_PRACTICE.zip'
+assert list(out.rglob('*.zip'))==[archive]
+with zipfile.ZipFile(archive) as z:
+    assert z.testzip() is None and len(z.namelist())==83
+    rows=list(csv.DictReader(io.StringIO(z.read('index.csv').decode('utf-8-sig'))))
+    assert len(rows)==40
+    for row,(s,c,v,take) in zip(rows,steps):
+        r=json.loads(z.read(row['log']))
+        assert (row['owner'],row['scenario'],row['reference_slot'],int(row['take']))==(owner,s,v,take)
+        assert out/row['log'] in seen and z.read(row['log'])==(out/row['log']).read_bytes()
+        assert hashlib.sha256(z.read(row['video'])).hexdigest()==r['sha256']==row['sha256']
+    print('Verified team ZIP',archive.name,len(rows))
+stamp=archive.stat().st_mtime_ns
+time.sleep(2)
 assert '40회 모두' in dismiss(start())
+assert archive.stat().st_mtime_ns==stamp
 assert len(list(out.rglob('run.json')))==len(list(out.rglob('video.mp4')))==40
 with next(out.rglob('pilot_index.csv')).open(encoding='utf-8-sig') as f:
     assert len(list(csv.DictReader(f)))==sum(c!='HUMAN' for _,c,_,_ in steps)

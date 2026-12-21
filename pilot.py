@@ -27,6 +27,13 @@ def badge(page,slot,condition):
     }""",f'사람 수행 파일럿 · HUMAN PILOT · {slot} · {condition}')
 
 
+def index_row(r,video):
+    fields=['reference_slot','scenario','assigned_condition','operator','provenance','run',
+            'recorded_utc','seconds','status','sha256']
+    return {**{k:r[k] for k in fields},**{k:r['metrics'].get(k) for k in METRICS},
+            'file':str(video)}
+
+
 def export(folder):
     """Rebuild the pilot-only index from run manifests. A missing metric stays blank."""
     rows=[]
@@ -34,9 +41,7 @@ def export(folder):
         r=json.loads(path.read_text(encoding='utf8'))
         if r['provenance']!=KIND or r['operator']!='human':
             raise ValueError('Unexpected record in pilot folder')
-        rows.append({**{k:r[k] for k in ['reference_slot','scenario','assigned_condition','operator','provenance','run','recorded_utc','seconds','status','sha256']},
-                     **{k:r['metrics'].get(k) for k in METRICS},
-                     'file':str(path.parent.relative_to(folder)/'video.mp4')})
+        rows.append(index_row(r,path.parent.relative_to(folder)/'video.mp4'))
     if rows:
         tmp=folder/'pilot_index.tmp'
         with tmp.open('w',newline='',encoding='utf-8-sig') as f:
