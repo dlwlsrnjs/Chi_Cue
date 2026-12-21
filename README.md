@@ -10,6 +10,10 @@
 | Agent S3와 OpenCUA 설치 및 실행 | [에이전트 가이드](AGENT.md) |
 | 검수·선정·익명 파일 내보내기 | [검수 방법](#검수와-내보내기) |
 
+## 에이전트 80개 일괄 녹화
+
+Ubuntu 80 GB급 GPU 서버에서 저장소 루트의 **`bash run80.sh`** 를 실행하고 API 키를 입력한다. 실제 GPT-5 과금이 발생한다. 계획만 확인하려면 `bash run80.sh --plan`, 한 건 먼저 녹화하려면 `bash run80.sh --limit 1`을 쓴다. [서버 요구 사항, 비용, 재개 및 검수 안내](BATCH80.md)를 먼저 확인한다.
+
 ## 재촬영
 
 [재현 촬영과 파일 검증 안내](REPRODUCTION.md)를 먼저 읽는다. 기본 배치는 pilot이다. 모든 새 실행은 `outputs/reproductions/batch-<배치명>/`에 저장한다. 과거 V 번호는 설계 참조용이며 새 영상에는 독립된 실행 ID를 부여한다.

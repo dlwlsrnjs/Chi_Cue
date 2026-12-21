@@ -64,14 +64,16 @@ def _parse_max_memory(spec):
 
 def load(device, dtype=torch.bfloat16, max_pixels=None, max_memory=None):
     t0 = time.time()
-    tok = AutoTokenizer.from_pretrained(MODEL_ID, trust_remote_code=True)
-    proc_kwargs = {}
+    revision = {"revision": "7fc9dae2a94e7e25f3c23a19a18616fbe792db0f"} if MODEL_ID == "xlangai/OpenCUA-32B" else {}
+    tok = AutoTokenizer.from_pretrained(MODEL_ID, trust_remote_code=True, **revision)
+    proc_kwargs = dict(revision)
     if max_pixels:
         # Fewer vision tokens per screenshot is the cheapest real speedup; the
         # page is legible well below the default 12.8M-pixel budget.
         proc_kwargs["max_pixels"] = int(max_pixels)
     proc = AutoProcessor.from_pretrained(MODEL_ID, trust_remote_code=True, **proc_kwargs)
     model_kwargs = {
+        **revision,
         "torch_dtype": dtype,
         "device_map": device,
         "attn_implementation": "sdpa",
