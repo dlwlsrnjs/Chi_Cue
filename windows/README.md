@@ -2,7 +2,7 @@
 
 **[ChiCue.exe 바로 다운로드](https://raw.githubusercontent.com/dlwlsrnjs/Chi_Cue/main/windows/ChiCue.exe)** · [한국어 과제지 20장](https://raw.githubusercontent.com/dlwlsrnjs/Chi_Cue/main/windows/human_cards_ko.zip) · [과제별 지시와 영상 번호 100개](TASKS.md) · [소스에서 빌드](BUILD.md)
 
-**[세 명이 나눠서 작업할 때](team/README.md)** 첫 화면에서 A, B, C 중 자기 담당을 누른다. 안내를 읽고 녹화 시작을 누른다. 제출하고 저장이 끝나면 다음 회차가 열린다. 쉬려면 다음 안내에서 **여기서 쉬기**를 누른다. 같은 PC와 계정에서 같은 담당을 다시 누르면 이어진다.
+**[세 명이 나눠서 작업할 때](team/README.md)** 첫 화면에서 A, B, C 중 자기 담당을 누른다. 안내를 읽고 녹화 시작을 누른다. 제출하고 저장이 끝나면 다음 회차가 열린다. 쉬려면 다음 안내에서 **여기서 쉬기**를 누른다. 같은 PC와 계정에서 같은 담당을 다시 누르면 이어진다. 40회가 끝나면 담당자별로 영상과 로그를 ZIP 하나에 담아 검증한다. 완료 창에서 확인을 누르면 전달할 파일이 있는 폴더가 열린다.
 
 아래 개별 과제 선택 절차는 시작 화면의 **직접 선택**을 펼쳐서 사용한다.
 

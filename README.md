@@ -4,7 +4,7 @@
 
 ## Windows 한국어 녹화 시작
 
-**[A·B·C 자동 순서와 이어하기](windows/team/README.md)** · 최신 EXE에서 자기 담당을 누르면 40회분이 순서대로 열린다. 안내를 읽고 녹화 시작을 누른다. 제출 후 다음 안내로 자동 전환된다. 중단 후 같은 PC와 계정에서 자기 담당을 누르면 이어진다.
+**[A·B·C 자동 순서와 이어하기](windows/team/README.md)** · 최신 EXE에서 자기 담당을 누르면 40회분이 순서대로 열린다. 안내를 읽고 녹화 시작을 누른다. 제출 후 다음 안내로 자동 전환된다. 중단 후 같은 PC와 계정에서 자기 담당을 누르면 이어진다. 40회가 끝나면 담당자별로 영상과 로그를 ZIP 하나에 담아 검증한다. 완료 창에서 확인을 누르면 전달할 파일이 있는 폴더가 열린다.
 
 **[ChiCue.exe 다운로드](https://raw.githubusercontent.com/dlwlsrnjs/Chi_Cue/main/windows/ChiCue.exe)** · [한글 사용 설명서](windows/README.md) · [20개 과제와 100개 영상 번호](windows/TASKS.md)
 
