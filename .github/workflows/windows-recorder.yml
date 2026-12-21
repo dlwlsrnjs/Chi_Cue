@@ -1,0 +1,34 @@
+name: Windows recorder
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - windows/ChiCue.exe
+      - windows/check_download.py
+      - .github/workflows/windows-recorder.yml
+permissions:
+  contents: read
+jobs:
+  download-and-record:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    env:
+      PYTHONUTF8: "1"
+      CHI_CUE_BATCH: win_test
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Download and verify the public EXE
+        shell: pwsh
+        run: |
+          $exe = Join-Path $env:RUNNER_TEMP 'ChiCue.exe'
+          curl.exe --fail --retry 4 --retry-all-errors -L "https://raw.githubusercontent.com/$env:GITHUB_REPOSITORY/$env:GITHUB_SHA/windows/ChiCue.exe" -o $exe
+          if ($LASTEXITCODE) { throw 'Download failed' }
+          $sha = (Get-FileHash $exe).Hash.ToLower()
+          if ($sha -ne (Get-Content windows/ChiCue.exe.sha256).Split(' ')[0]) { throw 'Download digest mismatch' }
+          Write-Host "Verified $sha"
+          python -m pip install pywinauto==0.6.9
+      - name: Test the Windows UI and decode recordings
+        run: python -u windows/check_download.py
