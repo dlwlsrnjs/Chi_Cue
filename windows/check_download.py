@@ -24,14 +24,21 @@ def wait_for(test, seconds=45):
         if result:
             return result
         time.sleep(.35)
+    for w in desktop.windows():
+        if w.class_name() in ['#32770','Chrome_WidgetWin_1'] or w.window_text().startswith('ChiCue'):
+            print('Visible app window:', w.window_text(),[c.window_text() for c in w.children() if c.class_name()=='Static'][:3])
+    print('Installer dir',root.exists(),'manifests',len(list(root.glob('outputs/**/run.json'))))
     raise TimeoutError("Timed out waiting for "+str(test))
 
 def window(title):
     for win in desktop.windows():
+        if win.class_name()=='#32770' and win.window_text() in ('ChiCue','과제 녹화') and title!='과제 녹화':
+            raise RuntimeError([c.window_text() for c in win.children() if c.class_name()=='Static'])
         if win.window_text().startswith(title):
             return win
 
 def focus(title, timeout=45):
+    print("Waiting for",title)
     win=wait_for(lambda:window(title), timeout)
     win.set_focus()
     time.sleep(.8)
@@ -41,9 +48,11 @@ def execute(pilot):
     proc=subprocess.Popen([str(exe)])
     if not pilot:
         consent=focus("ChiCue 한국어 녹화기")
-        send_keys('{ENTER}')
+        consents=[b for b in consent.children() if b.control_id()==6]
+        assert len(consents)==1
+        consent.post_message(0x0111,6,consents[0].handle)
         print("Accepted installation on clean runner")
-    home=focus("화면 과제 녹화",180)
+    home=focus("화면 과제 녹화",100)
     print("Opened assignment screen",home.window_text())
     send_keys('{TAB}{TAB}'+('{SPACE}' if pilot else '')+'{TAB}{DOWN}'+
               ('{TAB}{DOWN}{DOWN}' if pilot else '')+'{TAB}{SPACE}{TAB}{ENTER}',pause=.23)
@@ -80,6 +89,15 @@ for path in runs:
     assert r['sha256']==hashlib.sha256(video.read_bytes()).hexdigest()
     assert r['submitted'] and not r['aborted'] and r['fps']==30 and r['ui_locale']=='ko-KR'
     assert r['captured_updates']>=2 and r['frames']/30==r['seconds'] and r['seconds']>1
+    probe=subprocess.run([str(ffmpeg),'-hide_banner','-i',str(video)],capture_output=True)
+    assert b'1280x720' in probe.stderr and b'30 fps' in probe.stderr and b'Audio:' not in probe.stderr
+    assert r['provenance'].encode() in video.read_bytes()
+    # Burned-in badge uses dark orange, while ordinary captures have a blue header.
+    rgb=subprocess.check_output([str(ffmpeg),'-v','error','-i',str(video),'-frames:v','1',
+                                 '-vf','crop=400:40:880:0','-pix_fmt','rgb24','-f','rawvideo','-'])
+    orange=sum(1 for R,G,B in zip(rgb[::3],rgb[1::3],rgb[2::3]) if 92<R<140 and 27<G<70 and B<33)
+    print('1280x720 30fps, badge pixels:',orange)
+    assert (orange>1000)==(r['condition']!='HUMAN')
     data=subprocess.check_output([str(ffmpeg),'-v','error','-xerror','-i',str(video),'-pix_fmt','gray','-f','rawvideo','-'])
     size=1280*720
     assert len(data)==r['frames']*size and data[:size]!=data[-size:]
