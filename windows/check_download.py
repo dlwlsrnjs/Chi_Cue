@@ -11,6 +11,7 @@ if os.environ.get("GITHUB_ACTIONS") != "true" or os.environ.get("RUNNER_ENVIRONM
     raise SystemExit("This test needs a disposable GitHub-hosted Windows desktop.")
 
 from pywinauto import Desktop
+from pywinauto.controls.hwndwrapper import InvalidWindowHandle
 from pywinauto.keyboard import send_keys
 
 root = Path(os.environ['LOCALAPPDATA'])/'ChiCue'
@@ -20,7 +21,11 @@ desktop = Desktop(backend="win32")
 def wait_for(test, seconds=45):
     end=time.monotonic()+seconds
     while time.monotonic()<end:
-        result=test()
+        try:
+            result=test()
+        except InvalidWindowHandle:
+            # Explorer can close a transient window during desktop enumeration.
+            result=None
         if result:
             return result
         time.sleep(.35)
