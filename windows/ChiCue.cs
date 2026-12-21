@@ -24,7 +24,7 @@ internal static class ChiCue {
             entries = reader.ReadToEnd().Split(new char[]{'\r','\n'},StringSplitOptions.RemoveEmptyEntries);
         int n=0;
         foreach (string line in entries) {
-            string[] fields=line.Split(' ');
+            string[] fields=line.Split(new char[]{' '}, StringSplitOptions.RemoveEmptyEntries);
             string file=Path.Combine(dir,"component.zip");
             status(String.Format("구성 요소 준비 중  {0} / {1}    {2}",++n,entries.Length,fields[0].Split('-')[0]));
             fetch(fields[2],file);
