@@ -1,5 +1,6 @@
 """Offline, page-only Chromium capture. No local port or desktop capture."""
 import base64
+import os
 import hashlib
 import json
 from pathlib import Path
@@ -17,11 +18,18 @@ ORIGIN = 'https://study.invalid'
 SIZE = dict(width=1280, height=720)
 
 
-def task_page(browser, task):
-    page = browser.new_page(viewport=SIZE, device_scale_factor=1, locale='en-US',
+def surface_locale():
+    return 'ko-KR' if os.environ.get('CHI_CUE_UI') == 'ko' else 'en-US'
+
+
+def task_page(browser, task, scenario=None):
+    page = browser.new_page(viewport=SIZE, device_scale_factor=1, locale=surface_locale(),
                             accept_downloads=False, service_workers='block')
     html = TEMPLATES.get_template(f'task_{task}.html').render(
         slug='task', task_id=task, sync_marker=False)
+    if surface_locale() == 'ko-KR':
+        from korean import localize
+        html = localize(html, task, scenario)
     # Stay on the final page for the last frames.
     html = html.replace('location.href = location.pathname + "/done";', 'return;')
 
@@ -61,10 +69,12 @@ class Recorder:
         self.cdp.send('Page.startScreencast', dict(format='jpeg', quality=95,
                       maxWidth=1280, maxHeight=720, everyNthFrame=1))
 
-    def finish(self, dest, provenance):
+    def finish(self, dest, provenance, stopped=None):
         end = time.time()
         self.cdp.send('Page.stopScreencast')
         self.cdp.detach()
+        if stopped:
+            stopped()
         if not self.frames:
             raise RuntimeError('No frames received')
         start = self.frames[0][0]
@@ -75,7 +85,7 @@ class Recorder:
                '-vcodec','mjpeg','-i','pipe:0','-an','-c:v','libx264','-threads','4',
                '-metadata',f'comment={provenance} - not original study media',
                '-pix_fmt','yuv420p','-crf','17','-movflags','+faststart',str(dest)]
-        with subprocess.Popen(cmd, stdin=subprocess.PIPE) as proc:
+        with subprocess.Popen(cmd, stdin=subprocess.PIPE, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0)) as proc:
             pos = -1
             for i in range(count):
                 while pos+1 < len(self.frames) and self.frames[pos+1][0] <= start+i/30:

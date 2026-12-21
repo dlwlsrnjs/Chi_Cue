@@ -7,7 +7,13 @@ import re
 BATCH = os.environ.get("CHI_CUE_BATCH", "pilot")
 if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,47}", BATCH):
     raise ValueError("CHI_CUE_BATCH must be a short alphanumeric label, - or _")
-REL = Path("outputs")/"reproductions"/("batch-"+BATCH)
+def output_path(batch,roleplay=False):
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,47}",batch):
+        raise ValueError("Invalid batch")
+    return Path("outputs")/("human_roleplay_pilots" if roleplay else "reproductions")/("batch-"+batch)
+
+
+REL = output_path(BATCH)
 KIND = "NEW_REPRODUCTION"
 
 

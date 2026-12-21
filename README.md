@@ -2,9 +2,16 @@
 
 같은 웹 과제를 사람과 에이전트가 독립적으로 수행하고, 브라우저 본문만 무음 MP4로 저장한다. 제출 PDF *Cue-Enhanced GUI-Agent Videos Often Outranked Human Videos in Matched Human-Likeness Judgments*와 §3.2, 표 3·16·17, 부록 B.3를 기준으로 재구성한 **신규 녹화용** 도구다. 과거 실험 영상, 참가자 정보, 모델 가중치, API 키는 포함하지 않는다.
 
+## Windows 한국어 녹화 시작
+
+**[ChiCue.exe 다운로드](https://raw.githubusercontent.com/dlwlsrnjs/Chi_Cue/main/windows/ChiCue.exe)** · [한글 사용 설명서](windows/README.md) · [20개 과제와 100개 영상 번호](windows/TASKS.md)
+
+Windows 10/11 x64에서 EXE를 열면 첫 실행 때 필요한 파일 약 80MB를 내려받는다. Edge 또는 Chrome이 필요하다. 일반 녹화는 같은 과제를 두 번 수행한다. **연구자용 · 별도 파일럿**을 체크하면 사람이 BASE 또는 지정된 CUE 한 조건을 연습하고 표시된 영상, 실행 로그, 행동 통계 CSV를 별도 폴더에 저장한다. 실제 모델을 실행하려면 아래 GPU 서버 안내를 따른다.
+
 | 작업 | 시작점 |
 |---|---|
 | **100개 영상별 상세 제작법** | [제작 매뉴얼](docs/production/README.md) · [V001–V100 개별 카드](docs/production/CARDS.md) · [엑셀과 과제지 ZIP](https://raw.githubusercontent.com/dlwlsrnjs/Chi_Cue/main/docs/production/guide_100.zip) |
+| 한국어 Windows 녹화기 | [EXE 실행 및 2회 녹화](windows/README.md) · [배포 패키지 만들기](windows/BUILD.md) · [20개 한국어 지시문](instructions_ko.json) |
 | 사람 촬영 | Windows에서 [human_windows.bat](human_windows.bat) 또는 아래 human 명령 |
 | 20개 과제 지시문, 조건 배정, V 번호 | [제작표와 한·영 과제 카드](SCENARIOS.md) |
 | 수치, 단서별 조작, 논문과 구현 차이 | [제작 프로토콜](PROTOCOL.md) |

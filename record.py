@@ -7,9 +7,10 @@ import secrets
 import tempfile
 import time
 from playwright.sync_api import sync_playwright
-from capture import BANK, ROOT, Recorder, task_page
+from capture import BANK, ROOT, Recorder, task_page, surface_locale
 from cues import executor_profile_for, prompt_for
 import agent
+import pilot
 
 
 def audit(report):
@@ -18,6 +19,8 @@ def audit(report):
         return 'INCOMPLETE'
     if m['lostFocus'] or m['resized'] or report['captured_updates'] < 2:
         return 'CHECK_CAPTURE'
+    if report.get('provenance')==pilot.KIND:
+        return 'PILOT_REVIEW'
     if c=='C3' and (m['backspaces']!=1 or a['forced_corrections']!=1):
         return 'CHECK_CORRECTION'
     if c=='C1' and not a['pointer_moves']:
@@ -29,38 +32,56 @@ def audit(report):
     return 'MANUAL_REVIEW'
 
 
-def record(browser, scenario, condition, take, planner=None, session=None):
+def record(browser, scenario, condition, take, planner=None, session=None, output_root=None, roleplay=False, batch=BATCH):
     row = BANK[scenario]
     run_id = secrets.token_hex(8)
-    out = ROOT/REL/scenario/condition/run_id
+    if roleplay and (planner is not None or condition not in ['BASE',*row['cues']]):
+        raise ValueError('Choose a valid manual pilot assignment')
+    manual = condition == 'HUMAN' or roleplay
+    from provenance import output_path
+    rel = output_path(batch,roleplay)
+    label = 'PILOT_'+condition if roleplay else condition
+    out = (output_root or ROOT)/rel/scenario/label/run_id
     out.mkdir(parents=True)
     report = dict(run=run_id, session=session, scenario=scenario, condition=condition, take=take,
                   task=row['task'], variant=row['variant'], goal=row['goal'],
                   reference_slot=row['videos'].get(condition), chromium=browser.version)
-    report.update(batch=BATCH, provenance='SCRIPTED_DEMO' if condition=='DEMO' else KIND,
+    report.update(ui_locale=surface_locale(), batch=batch, provenance='SCRIPTED_DEMO' if condition=='DEMO' else KIND,
                   source_sha256=source_digest(), fps=30, viewport=[1280,720])
+    if roleplay:
+        report.update(provenance=pilot.KIND, operator='human', condition=label,
+                      assigned_condition=condition, cue_executed=None)
     if planner:
         report.update(seed=secrets.randbits(32), profile=executor_profile_for(condition),
                       prompt=row['goal']+prompt_for(condition))
-    page = task_page(browser, row['task'])
-    if condition=='HUMAN':
-        goal = json.loads((ROOT/'goals_ko.json').read_text(encoding='utf8'))[scenario]
-        print(f'Take {take}/2', goal, flush=True)
-        page.evaluate("""goal => {
+    page = task_page(browser, row['task'], scenario)
+    if manual:
+        page.bring_to_front()
+        instructions = 'instructions_ko.json' if surface_locale()=='ko-KR' else 'goals_ko.json'
+        goal = json.loads((ROOT/instructions).read_text(encoding='utf8'))[scenario]
+        briefing = '평소 쓰시는 대로 자연스럽게 해 주시면 됩니다. 서두르지 않으셔도 됩니다.'
+        heading = f'{take}회차 / 총 2회'
+        if roleplay:
+            title,briefing=pilot.GUIDES[condition]
+            heading=f"사람 수행 파일럿 · {report['reference_slot']} · {condition} {title}"
+            pilot.badge(page,report['reference_slot'],condition)
+        print(heading, goal, flush=True)
+        page.evaluate("""([goal,heading,briefing]) => {
           const box=document.createElement('dialog');
-          box.style='width:600px; padding:40px; font:20px/1.6 sans-serif';
-          box.innerText=goal+'\\n\\n과제에 지정된 가상 정보만 사용하세요. 중단은 Esc입니다.\\n';
+          box.style='width:620px;padding:36px;border:0;border-radius:18px;max-height:88vh;overflow:auto;font:18px/1.5 sans-serif;word-break:keep-all';
+          box.innerText=heading+'\\n\\n'+goal+'\\n\\n'+briefing+'\\n과제에 지정된 가상 정보만 사용하세요. 중단은 Esc입니다.\\n';
           const btn=document.createElement('button');
           btn.textContent='녹화 시작';
           btn.onclick=()=>{box.remove(); study.ready=true};
           box.append(btn); document.body.append(box); box.showModal();
-        }""", goal)
+        }""", [goal,heading,briefing])
         page.wait_for_function('study.ready || study.aborted', timeout=0)
         if page.evaluate('study.aborted'):
             page.close()
             return False
         page.evaluate('resetMetrics()')
         report['instructions_ko'] = goal
+        report['briefing_ko'] = briefing
     print('Recording:', out, flush=True)
     with tempfile.TemporaryDirectory(dir=out) as tmp:
         rec = Recorder(page, Path(tmp))
@@ -86,7 +107,14 @@ def record(browser, scenario, condition, take, planner=None, session=None):
                 print('Aborted. No video saved.')
             else:
                 report.update(state)
-                report.update(rec.finish(out/'video.mp4', report['provenance']))
+                def saving():
+                    page.evaluate('''() => {
+                      const box=document.createElement("dialog");
+                      box.innerText="영상을 저장하고 있습니다. 창을 닫지 마세요.";
+                      box.style="padding:36px;font-size:22px;border:none;border-radius:16px";
+                      document.body.append(box);box.showModal()
+                    }''')
+                report.update(rec.finish(out/'video.mp4', report['provenance'], saving if manual else None))
                 report['status'] = audit(report)
                 m = report['metrics']
                 report['review_flags'] = [name for name,flag in (
@@ -95,6 +123,8 @@ def record(browser, scenario, condition, take, planner=None, session=None):
                     ('check_mistake_and_recovery', condition=='C6'),
                     ('unexpected_backspace', planner is not None and condition!='C3' and m['backspaces'])
                 ) if flag]
+                if roleplay:
+                    report['review_flags']=['human_pilot_only','manual_cue_check_required']
                 (out/'run.json').write_text(json.dumps(report, ensure_ascii=False,
                                               indent=2), encoding='utf8')
                 print(report['status'], round(report['seconds'],2), 's')

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><title>화면 과제 녹화</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edf3f4;color:#18374a;font:16px/1.6 "Malgun Gothic",sans-serif;word-break:keep-all}
+main{width:min(820px,96%);margin:2vh auto;background:white;padding:22px 38px;border-radius:20px;box-shadow:0 12px 45px #203a4910}
+small{font-weight:bold;color:#087163}h1{font-size:29px;letter-spacing:-1.5px;margin:10px 0}
+p{margin:10px 0 12px}select,button{display:block;width:100%;font:inherit;border:1px solid #adc1cf;border-radius:10px;padding:12px;margin:6px 0 10px}
+button{background:#006d60;border:0;color:white;font-weight:bold;cursor:pointer;margin-bottom:8px}
+button:disabled{opacity:.45;cursor:default}input[type=checkbox]{width:18px;height:18px;vertical-align:middle}aside{font-size:14px;color:#456070}
+</style><main>
+<small>신규 재현 녹화　 /　 배치 <input id="batch" style="font:inherit;width:136px" aria-label="배치 이름" maxlength="48" required pattern="[A-Za-z0-9][A-Za-z0-9_\-]{0,47}">　실명 대신 연구자가 정한 코드를 입력하세요.</small>
+<h1>배정받은 과제를 선택하세요</h1>
+<label><input type="checkbox" id="pilot"> 연구자용 · 별도 파일럿</label>
+<p id="normal">같은 과제를 두 번 수행합니다. 다음 화면에서 지시문을 읽고 각 회차의 <strong>녹화 시작</strong>을 누르세요. 제출하면 자동으로 저장됩니다.</p>
+<p id="warning" hidden style="color:#94380c">사람이 에이전트 역할을 한 번 수행합니다. 영상에 사람 수행 파일럿 표시가 들어갑니다. 단서별로 각각 새로 실행하세요.</p>
+<div style="display:flex;gap:14px"><div style="flex:1"><label for="scenario">과제 번호</label>
+<select id="scenario"><option value="">번호 선택</option></select></div>
+<div id="extra" style="flex:1" hidden><label for="cue">영상 번호와 행동 조건</label><select id="cue"></select></div></div>
+<p>과제 창의 화면만 녹화합니다. 다른 창, 웹캠, 마이크와 소리는 기록하지 않습니다. 입력 내용은 화면에 보이는 대로 영상에 남습니다. 마우스 이동·클릭·입력 간격·스크롤에 관한 통계도 저장됩니다. 실제 개인정보는 입력하지 마세요.</p>
+<p>과제를 끝내지 못하셔도 전혀 문제되지 않습니다. 능력을 평가하는 연구가 아닙니다. 언제든 중단하실 수 있고, 중단하셔도 불이익은 없습니다.</p>
+<label><input id="check" type="checkbox"> 녹화 범위와 중단 방법을 안내받았습니다.</label>
+<button disabled>과제 안내 보기</button>
+<aside>녹화 중에는 창을 바꾸거나 크기를 조절하지 마세요. Esc를 누르면 해당 회차가 저장되지 않고 중단됩니다.</aside>
+</main><script>
+const select=document.querySelector('select'),check=document.querySelector('#check'),button=document.querySelector('button');
+const pilot=document.querySelector('#pilot'),cue=document.querySelector('#cue');
+function update(){
+  button.disabled=!select.value||!check.checked||(pilot.checked&&!cue.value);
+}
+function refresh(){
+  document.querySelector('#extra').hidden=!pilot.checked;
+  document.querySelector('#normal').hidden=pilot.checked;
+  document.querySelector('#warning').hidden=!pilot.checked;
+  cue.replaceChildren();
+  if(pilot.checked){
+    cue.add(new Option('조건 선택',''));
+    const row=window.bank[select.value];
+    if(row)for(const c of ['BASE',...row.cues]){
+      cue.add(new Option(row.videos[c]+' · '+c+' · '+window.guides[c][0],c));
+    }
+  }
+  check.checked=false;
+  update();
+}
+pilot.onchange=select.onchange=refresh;
+check.onchange=cue.onchange=update;
+button.onclick=()=>{update();if(!button.disabled){
+  if(!document.querySelector("#batch").reportValidity()) return;
+  window.assigned=select.value+(pilot.checked?'/'+cue.value:'');
+  button.disabled=true;
+}};
+</script></html>

@@ -124,7 +124,9 @@
   }
 
   ["q","cat","maxp","sort"].forEach(function (id) {
-    $(id).addEventListener("input", render); $(id).addEventListener("change", render);
+    $(id).addEventListener("input", render);
+    // A text field fires change on blur, which would replace the button mid-click.
+    if (id !== "q") $(id).addEventListener("change", render);
   });
   $("instock").addEventListener("change", render);
   $("freeship").addEventListener("change", render);
