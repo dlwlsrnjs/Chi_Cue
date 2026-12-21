@@ -61,7 +61,7 @@ class Recorder:
         self.cdp.send('Page.startScreencast', dict(format='jpeg', quality=95,
                       maxWidth=1280, maxHeight=720, everyNthFrame=1))
 
-    def finish(self, dest):
+    def finish(self, dest, provenance):
         end = time.time()
         self.cdp.send('Page.stopScreencast')
         self.cdp.detach()
@@ -73,6 +73,7 @@ class Recorder:
             raise RuntimeError('Invalid frame timestamps')
         cmd = [get_ffmpeg_exe(), '-v','error','-f','image2pipe','-framerate','30',
                '-vcodec','mjpeg','-i','pipe:0','-an','-c:v','libx264','-threads','4',
+               '-metadata',f'comment={provenance} - not original study media',
                '-pix_fmt','yuv420p','-crf','17','-movflags','+faststart',str(dest)]
         with subprocess.Popen(cmd, stdin=subprocess.PIPE) as proc:
             pos = -1

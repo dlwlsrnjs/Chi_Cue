@@ -10,6 +10,10 @@
 | Agent S3와 OpenCUA 설치 및 실행 | [에이전트 가이드](AGENT.md) |
 | 검수·선정·익명 파일 내보내기 | [검수 방법](#검수와-내보내기) |
 
+## 재촬영
+
+[재현 촬영과 파일 검증 안내](REPRODUCTION.md)를 먼저 읽는다. 기본 배치는 pilot이다. 모든 새 실행은 `outputs/reproductions/batch-<배치명>/`에 저장한다. 과거 V 번호는 설계 참조용이며 새 영상에는 독립된 실행 ID를 부여한다.
+
 ## 빠른 시작
 
 [운영체제별 설치와 GPU 연결](SETUP.md)에서 PC 역할에 맞는 환경을 고른다. Windows 사람 촬영은 **human_windows.bat**을 실행한다. 아래는 프로젝트 루트에서 실행하는 자동 설치 방식이다.
@@ -51,7 +55,7 @@ python record.py demo
 python record.py list
 ```
 
-데모는 S01의 시간표와 공지를 찾아 C-212를 한 번 고쳐 쓰는 고정 경로다. 모델과 결제 없이 캡처를 점검한다. 결과는 `outputs/S01/DEMO/<실행번호>/video.mp4`에 생긴다. 데모는 검수표에서 자동 제외한다.
+데모는 S01의 시간표와 공지를 찾아 C-212를 한 번 고쳐 쓰는 고정 경로다. 모델과 결제 없이 캡처를 점검한다. 결과는 `outputs/reproductions/batch-<배치명>/S01/DEMO/<실행번호>/video.mp4`에 생긴다. 데모는 검수표에서 자동 제외한다.
 
 ## 2. 사람 촬영 SOP
 
@@ -60,7 +64,7 @@ python record.py list
 3. 예를 들어 `python record.py human S01`을 실행한다. 화면에서 지시문을 읽고 **녹화 시작**을 누른 뒤 직접 마우스와 키보드로 수행한다. 운영체제 화면, 웹캠, 마이크는 수집하지 않는다. 화면에 입력한 내용은 영상에 남는다.
 4. 정답 확인 또는 제출 후 MP4 인코딩이 끝날 때까지 기다린다. 두 번째 창에서 같은 과제를 처음부터 한 번 더 수행한다. 두 번째도 제출하면 종료된다. 두 결과는 같은 session 값과 서로 다른 run 값으로 연결된다.
 5. Esc로 중단하면 해당 시도의 영상을 저장하지 않고 종료한다. 앞서 저장된 시도는 자동 삭제되지 않는다. 강제 종료 시 임시 프레임이 남을 수 있으므로 해당 폴더를 확인한다. 창을 바꾸거나 크기를 조절하지 않는다.
-6. `outputs/S01/HUMAN/<실행번호>/` 아래의 video.mp4와 run.json을 짝으로 보관한다. 연구자만 접근하는 저장소를 쓴다. 사람 실험에는 GPT나 외부 서버가 필요 없다. 같은 PC에서 두 번째 사람을 녹화할 때는 새 명령으로 시작한다.
+6. `outputs/reproductions/batch-<배치명>/S01/HUMAN/<실행번호>/` 아래의 video.mp4와 run.json을 짝으로 보관한다. 연구자만 접근하는 저장소를 쓴다. 사람 실험에는 GPT나 외부 서버가 필요 없다. 같은 PC에서 두 번째 사람을 녹화할 때는 새 명령으로 시작한다.
 
 사람 20명 × 2회 = 원본 40개. 두 시도 중 개인정보, 과제 성공, 정상 녹화를 모두 통과한 첫 시도를 채택한다. 둘 다 실패하면 결측과 사유를 기록하고 새 수집 여부를 연구 계획에 따라 결정한다.
 
@@ -68,8 +72,9 @@ python record.py list
 
 ```bash
 python review.py sheet
-# outputs/review.csv와 rater1.csv, rater2.csv를 UTF-8 CSV로 편집하고 저장
+# 배치 폴더의 review.csv와 rater1.csv, rater2.csv를 UTF-8 CSV로 편집하고 저장
 python review.py export
+python review.py verify
 ```
 
 - sheet는 새 실행만 추가한다. 여러 PC에서 찍었다면 각 PC의 outputs 아래 하위 경로를 그대로 합친 뒤 중앙에서 표를 만든다. 검수 중인 표는 별도 백업한다.
@@ -77,7 +82,7 @@ python review.py export
 - 사람은 review.csv의 privacy, task, capture에 각각 PASS 또는 FAIL을 입력한다. 같은 세션의 녹화 2개를 모두 검수한다. 프로그램은 세 기준을 모두 통과한 첫 시도를 고른다.
 - 에이전트는 자동 검사 후 review.csv의 cue에 PASS 또는 FAIL을 기록한다. C6은 실수 한 번과 즉시 복구를 확인한 뒤 run.json의 trace에서 mistake_step과 recovery_step에 해당하는 단계 번호를 옮긴다. 번호는 0부터 시작한다.
 - 적격 에이전트 영상은 연구자 2명이 각각 rater1.csv, rater2.csv에서 [6개 기술 항목](PROTOCOL.md#후보-선정)을 독립적으로 채점한다. cue 탈락 후보는 점수를 비워 둔다. 두 파일의 run 번호를 유지한다.
-- export는 24점 만점 최고점과 동점 시 가장 이른 녹화 시각을 적용하고, 선택한 파일의 SHA-256을 확인한다. outputs/selection.csv에 결정 근거를 기록하고 outputs/blind/V###.mp4만 평가용으로 복사한다. 일부 슬롯만으로도 실행되므로 최종 출력이 **100 / 100**인지 확인한다. 기존 blind 폴더는 덮어쓰지 않는다. 재실행 전 기존 blind와 selection.csv를 함께 백업한다.
+- export는 24점 만점 최고점과 동점 시 가장 이른 녹화 시각을 적용하고, 선택한 파일의 SHA-256을 확인한다. 배치 폴더의 selection.csv에 결정 근거를 기록하고 blind/REPRO-<실행번호>.mp4만 평가용으로 복사한다. 일부 슬롯만으로도 실행되므로 최종 출력이 **100 / 100**인지 확인한다. 기존 blind 폴더는 덮어쓰지 않는다. 재실행 전 기존 blind와 selection.csv를 함께 백업한다.
 - 이전 버전의 검수표는 별도 보관 후 sheet로 새 표를 만든다. started_ns가 없는 과거 에이전트 실행은 동점 순서를 보증할 수 없으므로 새 수집과 분리한다. 평가자에게 검수표나 이 저장소를 함께 제공하지 않는다.
 
 ## 검증 범위

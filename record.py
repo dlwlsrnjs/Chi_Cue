@@ -1,4 +1,6 @@
 import argparse
+from datetime import datetime, timezone
+from provenance import BATCH, KIND, REL, source_digest
 from pathlib import Path
 import json
 import secrets
@@ -30,11 +32,13 @@ def audit(report):
 def record(browser, scenario, condition, take, planner=None, session=None):
     row = BANK[scenario]
     run_id = secrets.token_hex(8)
-    out = ROOT/'outputs'/scenario/condition/run_id
+    out = ROOT/REL/scenario/condition/run_id
     out.mkdir(parents=True)
     report = dict(run=run_id, session=session, scenario=scenario, condition=condition, take=take,
                   task=row['task'], variant=row['variant'], goal=row['goal'],
                   reference_slot=row['videos'].get(condition), chromium=browser.version)
+    report.update(batch=BATCH, provenance='SCRIPTED_DEMO' if condition=='DEMO' else KIND,
+                  source_sha256=source_digest(), fps=30, viewport=[1280,720])
     if planner:
         report.update(seed=secrets.randbits(32), profile=executor_profile_for(condition),
                       prompt=row['goal']+prompt_for(condition))
@@ -61,6 +65,7 @@ def record(browser, scenario, condition, take, planner=None, session=None):
     with tempfile.TemporaryDirectory(dir=out) as tmp:
         rec = Recorder(page, Path(tmp))
         report['started_ns'] = time.time_ns()
+        report['recorded_utc'] = datetime.now(timezone.utc).isoformat()
         rec.start()
         try:
             page.wait_for_timeout(250)
@@ -81,7 +86,7 @@ def record(browser, scenario, condition, take, planner=None, session=None):
                 print('Aborted. No video saved.')
             else:
                 report.update(state)
-                report.update(rec.finish(out/'video.mp4'))
+                report.update(rec.finish(out/'video.mp4', report['provenance']))
                 report['status'] = audit(report)
                 m = report['metrics']
                 report['review_flags'] = [name for name,flag in (

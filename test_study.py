@@ -97,7 +97,7 @@ class Study(unittest.TestCase):
                 self.assertEqual(meta['fps'],30)
                 frames.close()
                 self.assertTrue(json.loads(path.with_name('run.json').read_text(encoding='utf8'))['submitted'])
-            with patch.object(review, 'OUT', root/'outputs'), patch.object(review,'SHEET',root/'outputs/review.csv'):
+            with patch.object(review, 'OUT', root/review.REL), patch.object(review,'SHEET',root/review.REL/'review.csv'):
                 review.sheet()
                 with review.SHEET.open(encoding='utf-8-sig') as f:
                     rows=list(csv.DictReader(f))
@@ -109,5 +109,11 @@ class Study(unittest.TestCase):
                     w.writeheader()
                     w.writerows(rows)
                 review.export()
-                self.assertTrue((root/'outputs/blind/V074.mp4').exists())
+                review.verify()
+                files=list((review.OUT/'blind').glob('REPRO-*.mp4'))
+                self.assertEqual(len(files),1)
+                self.assertIn(b'NEW_REPRODUCTION',files[0].read_bytes())
+                files[0].write_bytes(b'changed')
+                with self.assertRaises(ValueError):
+                    review.verify()
             browser.close()

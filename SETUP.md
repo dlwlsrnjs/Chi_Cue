@@ -68,4 +68,4 @@ check client는 API 키 값이나 인증 결과를 출력하지 않는다. 로�
 - 기본 설치 홈은 사용자 홈 아래 .local/share/chi-cue다. CHI_CUE_HOME으로 변경할 수 있다. human, client, ground를 분리한다. 설치 홈을 저장소 안에 두지 않는다.
 - Linux x86-64 Python 3.11은 [검증 환경의 패키지 버전](locks)을 사용한다. 다른 플랫폼은 역할별 requirements 파일을 사용한다. 운영체제 패키지, NVIDIA 드라이버, 글꼴과 모델 가중치는 별도로 관리한다.
 - setup은 패키지를 설치한 뒤 check를 수행한다. `python studio.py check all`은 기존 세 환경을 재점검한다. 패키지/브라우저 오류는 중단하고, GPU·서버·키·디스플레이 부족은 상태 메시지로 표시한다. 종료 코드 0만으로 실모델 준비 여부를 판단하지 않는다.
-- Ubuntu에서 Python 3.11, FFmpeg, Chromium 7개 과제, 모의 사람 촬영 2회와 V074 내보내기, Agent S3 모의 명령, C3 교정 및 OpenCUA 좌표 변환을 확인했다. 로컬 모델 64개 조각의 존재와 이미지 처리기 로딩을 확인했다. 실제 GPU 추론, 유료 GPT-5 응답, Windows 실기 녹화는 별도 검증이 필요하다.
+- Ubuntu에서 Python 3.11, FFmpeg, Chromium 7개 과제, 모의 사람 촬영 2회와 재현본 내보내기 및 변조 감지, Agent S3 모의 명령, C3 교정 및 OpenCUA 좌표 변환을 확인했다. 로컬 모델 64개 조각의 존재와 이미지 처리기 로딩을 확인했다. 실제 GPU 추론, 유료 GPT-5 응답, Windows 실기 녹화는 별도 검증이 필요하다.

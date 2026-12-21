@@ -6,8 +6,9 @@ import json
 import shutil
 from collections import defaultdict
 from capture import BANK, ROOT
+from provenance import REL, KIND, BATCH, digest
 
-OUT = ROOT/'outputs'
+OUT = ROOT/REL
 SHEET = OUT/'review.csv'
 FIELDS = 'slot scenario condition session take run seconds status privacy task capture cue mistake_step recovery_step note'.split()
 CRITERIA = 'completeness integrity visual_consistency no_leakage validity comparability'.split()
@@ -18,6 +19,10 @@ def candidates():
         r = json.loads(path.read_text(encoding='utf8'))
         if r['condition']=='DEMO':
             continue
+        if r.get('provenance') != KIND or r.get('batch') != BATCH:
+            raise ValueError(f'Unknown provenance or other batch: {path}')
+        if path.parent != OUT/r['scenario']/r['condition']/r['run']:
+            raise ValueError(f'Run path mismatch: {path}')
         slot = BANK[r['scenario']]['videos'][r['condition']]
         if slot != r['reference_slot']:
             raise ValueError(path)
@@ -127,14 +132,51 @@ def export():
     dest.mkdir(exist_ok=False)
     with (OUT/'selection.csv').open('w',encoding='utf-8-sig',newline='') as f:
         w=csv.writer(f)
-        w.writerow(['slot','run','score_24'])
+        w.writerow(['reference_slot','run','score_24','filename','provenance','batch','recorded_utc','frames','fps','seconds','sha256','source_sha256'])
         for slot,(path,run,score) in sorted(chosen.items()):
-            shutil.copyfile(path,dest/(slot+'.mp4'))
-            w.writerow([slot,run,score])
+            name = f'REPRO-{run}.mp4'
+            report = json.loads(path.with_name('run.json').read_text(encoding='utf8'))
+            shutil.copyfile(path,dest/name)
+            if digest(dest/name)!=report['sha256']:
+                raise ValueError(f'Copy mismatch: {name}')
+            w.writerow([slot,run,score,name,KIND,BATCH,report['recorded_utc'],report['frames'],
+                        report['fps'],report['seconds'],report['sha256'],report['source_sha256']])
     print(dest, len(chosen), '/ 100')
+
+
+def verify():
+    """Check a batch after transfer, including selected copies when present."""
+    seen = set()
+    reports = {}
+    for slot,r,path in candidates():
+        if digest(path)!=r['sha256'] or r['fps']!=30 or r['seconds']!=r['frames']/30:
+            raise ValueError(f'File or timing mismatch: {path}')
+        if r['run'] in reports:
+            raise ValueError('Duplicate run')
+        reports[r['run']] = (slot,r)
+        if r['status']=='MANUAL_REVIEW':
+            seen.add(slot)
+    if not reports:
+        raise ValueError('No new recordings in this batch')
+    selection = OUT/'selection.csv'
+    if selection.exists() or (OUT/'blind').exists():
+        rows = read(selection)
+        if not rows or {r['filename'] for r in rows.values()} != {p.name for p in (OUT/'blind').glob('*.mp4')}:
+            raise ValueError('Missing or unexpected selected files')
+        for run,row in rows.items():
+            slot,r = reports[run]
+            name = f'REPRO-{run}.mp4'
+            if (row['filename']!=name or row['reference_slot']!=slot or row['batch']!=BATCH
+                    or row['provenance']!=KIND or row['sha256']!=r['sha256']
+                    or digest(OUT/'blind'/name)!=r['sha256']
+                    or any(row[k]!=str(r[k]) for k in ('seconds','frames','fps','recorded_utc','source_sha256'))):
+                raise ValueError(f'Export mismatch: {run}')
+        print(len(rows), 'selected copies verified')
+    print(BATCH, len(reports), 'runs verified;',len(seen), '/ 100 slots with reviewable candidates')
+    print('Missing or flagged:', ' '.join(sorted({v for x in BANK.values() for v in x['videos'].values()}-seen)))
 
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
-    parser.add_argument('action',choices=['sheet','export'])
-    sheet() if parser.parse_args().action=='sheet' else export()
+    parser.add_argument('action',choices=['sheet','export','verify'])
+    {'sheet':sheet,'export':export,'verify':verify}[parser.parse_args().action]()
