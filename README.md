@@ -4,6 +4,8 @@
 
 ## Windows 한국어 녹화 시작
 
+**[3인 분담표와 엑셀 다운로드](windows/team/README.md)** · 신규 연습 100개 ID를 A·B·C 각 40회로 배정했다.
+
 **[ChiCue.exe 다운로드](https://raw.githubusercontent.com/dlwlsrnjs/Chi_Cue/main/windows/ChiCue.exe)** · [한글 사용 설명서](windows/README.md) · [20개 과제와 100개 영상 번호](windows/TASKS.md)
 
 Windows 10/11 x64에서 EXE를 열면 첫 실행 때 필요한 파일 약 80MB를 내려받는다. Edge 또는 Chrome이 필요하다. 일반 녹화는 같은 과제를 두 번 수행한다. **연구자용 · 별도 파일럿**을 체크하면 사람이 BASE 또는 지정된 CUE 한 조건을 연습하고 표시된 영상, 실행 로그, 행동 통계 CSV를 별도 폴더에 저장한다. 실제 모델을 실행하려면 아래 GPU 서버 안내를 따른다.
