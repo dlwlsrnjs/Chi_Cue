@@ -1,0 +1,11 @@
+outputs/
+.venv*/
+.env*
+__pycache__/
+*.mp4
+*.webm
+*.db*
+*.log
+*.jsonl
+*.xlsx
+*.zip

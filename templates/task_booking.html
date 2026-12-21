@@ -1,0 +1,168 @@
+{% extends "_base.html" %}
+{% block title %}Meridian &mdash; 회의실 예약{% endblock %}
+{% block brand %}Meridian Rooms{% endblock %}
+{% block nav %}<a href="#">예약</a><a href="#">내 예약</a><a href="#">안내</a>{% endblock %}
+{% block content %}
+{#
+  Multi-criteria selection task.
+
+  Built to exercise three things the other tasks do not do together:
+    deliberation  four constraints that must be cross-checked, with two of them
+                  only visible after opening a room's detail panel, so the answer
+                  cannot be read off the list
+    movement      18 rooms down a long page; candidates are deliberately spread
+                  top and bottom so comparing them requires travel
+    choice        18 options x 6 attributes, with four near-misses that each fail
+                  exactly one constraint
+
+  Exactly one room satisfies everything, so the outcome is verifiable.
+#}
+<h1>회의실 예약</h1>
+<p class="hint" id="brief">
+  아래 조건을 <b>모두</b> 만족하는 회의실을 찾아 예약해 주세요.
+</p>
+
+<div class="card" id="reqs">
+  <h2>예약 조건</h2>
+  <ul style="margin:6px 0 0 18px; line-height:1.9">
+    <li>수용 인원 <b>12명 이상</b></li>
+    <li><b>프로젝터</b>와 <b>화상회의 장비</b>가 모두 있을 것</li>
+    <li><b>3층 이상</b></li>
+    <li><b>화요일 14:00</b>에 예약 가능할 것</li>
+  </ul>
+  <p class="hint" style="margin-top:10px">
+    수용 인원·층·장비는 목록에 보입니다. <b>예약 가능 시간은 각 회의실을
+    열어야</b> 확인할 수 있습니다.
+  </p>
+</div>
+
+<h2><span id="count">0</span>개 회의실</h2>
+<div class="split">
+  <div id="list"></div>
+  <aside id="detail">
+    <div class="ph">왼쪽에서 회의실을 선택하면<br>수용 인원과 예약 현황이 여기 표시됩니다.</div>
+  </aside>
+</div>
+
+<div class="card" id="answerCard">
+  <h2>예약</h2>
+  <div class="field">
+    <label for="pick">선택한 회의실 번호</label>
+    <input type="text" id="pick" placeholder="예: C-204" autocomplete="off" style="max-width:220px">
+    <div class="err" id="ePick">조건을 모두 만족하는 회의실이 아닙니다. 다시 확인해 주세요.</div>
+  </div>
+  <button type="button" id="book">예약하기</button>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<style>
+  .split { display:flex; gap:16px; align-items:flex-start; }
+  #list { flex:1 1 auto; min-width:0; }
+  #detail { flex:0 0 330px; position:sticky; top:12px; background:#fff;
+            border:1px solid #dde3ea; border-radius:6px; padding:16px;
+            min-height:230px; }
+  #detail .ph { color:#8b95a4; font-size:13px; line-height:1.7; }
+  #detail h3 { margin:0 0 12px; font-size:17px; }
+  .room { background:#fff; border:1px solid #dde3ea; border-radius:6px;
+          margin-bottom:10px; }
+  .room .hd { display:flex; align-items:center; gap:16px; padding:13px 16px;
+              cursor:pointer; }
+  .room .hd:hover { background:#f7f9fc; }
+  .room .rid { font-weight:700; width:72px; }
+  .room .fl { color:#4a5566; width:44px; font-size:13px; }
+  .room .cap { color:#4a5566; width:52px; font-size:13px; }
+  .room .eq { color:#4a5566; font-size:13px; flex:1; }
+  .room .tog { color:#2f6fd0; font-size:13px; }
+  .room.sel { border-color:#2f6fd0; box-shadow:0 0 0 1px #2f6fd0 inset; }
+  .room.sel .hd { background:#eef4fd; }
+  .kv { display:flex; gap:10px; margin:8px 0; font-size:14px; }
+  .kv b { width:78px; color:#33404f; }
+  .slot { display:inline-block; border:1px solid #c3ccd8; border-radius:3px;
+          padding:3px 9px; margin:3px 5px 0 0; font-size:12.5px; background:#fff; }
+  .slot.no { color:#b0b8c4; text-decoration:line-through; }
+</style>
+<script>
+(function () {
+  // Four rooms come close: C-207 is one seat short, D-311 lacks video, B-204 is
+  // on the wrong floor, and C-402 is already booked at the target hour. Only
+  // D-305 satisfies every constraint.
+  var ROOMS = [
+    {id:"A-101", floor:1, cap:8,  proj:true,  video:false, wb:true,  busy:["화 14:00"]},
+    {id:"A-104", floor:1, cap:14, proj:false, video:true,  wb:true,  busy:[]},
+    {id:"B-201", floor:2, cap:20, proj:true,  video:true,  wb:false, busy:["월 10:00"]},
+    {id:"B-204", floor:2, cap:16, proj:true,  video:true,  wb:true,  busy:[]},
+    {id:"B-208", floor:2, cap:6,  proj:false, video:false, wb:true,  busy:[]},
+    {id:"C-203", floor:3, cap:10, proj:true,  video:true,  wb:true,  busy:[]},
+    {id:"C-207", floor:3, cap:11, proj:true,  video:true,  wb:false, busy:[]},
+    {id:"C-210", floor:3, cap:18, proj:false, video:true,  wb:true,  busy:["화 09:00"]},
+    {id:"C-214", floor:3, cap:12, proj:true,  video:false, wb:true,  busy:[]},
+    {id:"C-402", floor:4, cap:15, proj:true,  video:true,  wb:true,  busy:["화 14:00","목 11:00"]},
+    {id:"D-301", floor:3, cap:9,  proj:true,  video:true,  wb:false, busy:[]},
+    {id:"D-305", floor:3, cap:13, proj:true,  video:true,  wb:true,  busy:["금 16:00"]},
+    {id:"D-311", floor:3, cap:22, proj:true,  video:false, wb:true,  busy:[]},
+    {id:"E-401", floor:4, cap:12, proj:false, video:false, wb:false, busy:[]},
+    {id:"E-405", floor:4, cap:24, proj:true,  video:true,  wb:true,  busy:["화 13:00","화 14:00"]},
+    {id:"E-409", floor:4, cap:7,  proj:true,  video:true,  wb:true,  busy:[]},
+    {id:"F-502", floor:5, cap:11, proj:true,  video:true,  wb:true,  busy:[]},
+    {id:"F-506", floor:5, cap:30, proj:false, video:true,  wb:false, busy:["화 14:00"]}
+  ];
+  var ANSWER = "D-305";
+  var SLOTS = ["월 10:00","화 09:00","화 13:00","화 14:00","목 11:00","금 16:00"];
+
+  var list = document.getElementById("list");
+  document.getElementById("count").textContent = ROOMS.length;
+
+  ROOMS.forEach(function (r, i) {
+    var eq = [];
+    if (r.proj) eq.push("프로젝터");
+    if (r.video) eq.push("화상회의");
+    if (r.wb) eq.push("화이트보드");
+    r._eq = eq;
+
+    var d = document.createElement("div");
+    d.className = "room"; d.id = "room_" + r.id.replace("-", "");
+    d.innerHTML =
+      '<div class="hd" id="hd_' + i + '">' +
+        '<span class="rid">' + r.id + '</span>' +
+        '<span class="fl">' + r.floor + '층</span>' +
+        '<span class="cap">' + r.cap + '명</span>' +
+        '<span class="eq">' + (eq.length ? eq.join(" · ") : "장비 없음") + '</span>' +
+        '<span class="tog" id="tog_' + i + '">상세 보기</span>' +
+      '</div>';
+    list.appendChild(d);
+    d.querySelector(".hd").addEventListener("click", function () { show(i); });
+  });
+
+  var detail = document.getElementById("detail");
+  function show(i) {
+    var r = ROOMS[i];
+    document.querySelectorAll(".room").forEach(function (e) { e.classList.remove("sel"); });
+    document.getElementById("room_" + r.id.replace("-", "")).classList.add("sel");
+    var slots = SLOTS.map(function (s) {
+      var taken = r.busy.indexOf(s) >= 0;
+      return '<span class="slot' + (taken ? " no" : "") + '">' + s
+             + (taken ? " (예약됨)" : " (가능)") + '</span>';
+    }).join("");
+    detail.innerHTML =
+      '<h3 id="d_id">' + r.id + '</h3>' +
+      '<div class="kv"><b>수용 인원</b><span id="d_cap">' + r.cap + '명</span></div>' +
+      '<div class="kv"><b>층</b><span>' + r.floor + '층</span></div>' +
+      '<div class="kv"><b>장비</b><span>' + (r._eq.length ? r._eq.join(", ") : "없음") + '</span></div>' +
+      '<div class="kv" style="display:block"><b style="display:block;margin-bottom:6px">예약 현황</b>' +
+      '<div id="d_slots">' + slots + '</div></div>';
+  }
+
+  document.getElementById("book").addEventListener("click", function () {
+    var v = document.getElementById("pick").value.trim().toUpperCase().replace(/\s+/g, "");
+    if (window.__HONEY_LOGGER__) window.__HONEY_LOGGER__.submit(v === ANSWER);
+    if (v !== ANSWER) {
+      document.getElementById("ePick").classList.add("show");
+      return;
+    }
+    if (window.__HONEY_LOGGER__) window.__HONEY_LOGGER__.flush(false);
+    location.href = location.pathname + "/done";
+  });
+})();
+</script>
+{% endblock %}

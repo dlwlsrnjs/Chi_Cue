@@ -1,1 +1,70 @@
-# Chi_Cue
+# Chi_Cue · GUI 행동 영상 제작
+
+같은 웹 과제를 사람과 에이전트가 독립적으로 수행하고, 브라우저 본문만 무음 MP4로 저장한다. 2026-12-04 원고 *Cue-Enhanced GUI-Agent Videos Often Outranked Human Videos in Matched Human-Likeness Judgments*와 부록 S2·S4를 기준으로 재구성한 **신규 녹화용** 도구다. 과거 실험 영상, 참가자 정보, 모델 가중치, API 키는 포함하지 않는다.
+
+| 작업 | 시작점 |
+|---|---|
+| 사람 촬영 | Windows에서 [human_windows.bat](human_windows.bat) 또는 아래 human 명령 |
+| 20개 과제 지시문, 조건 배정, V 번호 | [제작표와 한·영 과제 카드](SCENARIOS.md) |
+| 수치, 단서별 조작, 논문과 구현 차이 | [제작 프로토콜](PROTOCOL.md) |
+| Agent S3와 OpenCUA 설치 및 실행 | [에이전트 가이드](AGENT.md) |
+| 검수·선정·익명 파일 내보내기 | [검수 방법](#검수와-내보내기) |
+
+## 1. 준비
+
+사람 촬영과 데모에는 Python 3.11, 화면이 있는 PC(사람 촬영), 설치 시 인터넷이 필요하다. 실험 PC에는 한글 글꼴을 설치하고 100% 배율에서 1280×720 본문과 창 테두리가 모두 보이게 한다. 1920×1080 이상을 권장한다. Chromium과 FFmpeg는 아래 설치 과정에서 준비된다.
+
+**Windows**에서 가장 간단한 방법은 저장소 ZIP을 풀고 Python 3.11과 Python Launcher를 설치한 뒤 `human_windows.bat`을 실행하는 것이다. 첫 실행 때 패키지를 받고 S01 같은 번호를 묻는다. 직접 설치할 때는 PowerShell에서 다음을 실행한다.
+
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m playwright install chromium
+.\.venv\Scripts\python.exe record.py demo
+.\.venv\Scripts\python.exe record.py human S01
+```
+
+**macOS / Linux**에서 압축을 푼 디렉터리로 이동해 실행한다.
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m playwright install chromium
+# Ubuntu에 공유 라이브러리가 없으면 관리자와 함께 다음 명령 실행
+# python -m playwright install-deps chromium
+python -m unittest -v
+python record.py demo
+python record.py list
+```
+
+데모는 S01의 시간표와 공지를 찾아 C-212를 한 번 고쳐 쓰는 고정 경로다. 모델과 결제 없이 캡처를 점검한다. 결과는 `outputs/S01/DEMO/<실행번호>/video.mp4`에 생긴다. 데모는 검수표에서 자동 제외한다.
+
+## 2. 사람 촬영 SOP
+
+1. 연구자가 동의와 녹화 범위를 설명하고, 수행자 한 명에게 시나리오 하나만 배정한다. 실제 성명, 이메일, 계정, 개인 경험의 식별 정보는 입력하지 않는다. 연구자용 단서표와 목표 길이는 보여주지 않는다.
+2. [과제 카드](SCENARIOS.md)에서 해당 과제 지시문만 별도 종이로 준비한다. 브라우저 안에는 지시문을 띄워 두지 않는다. 녹화 중에는 과제 수행 방식을 지도하지 않는다.
+3. 예를 들어 `python record.py human S01`을 실행한다. 화면에서 지시문을 읽고 **녹화 시작**을 누른 뒤 직접 마우스와 키보드로 수행한다. 운영체제 화면, 웹캠, 마이크는 수집하지 않는다. 화면에 입력한 내용은 영상에 남는다.
+4. 정답 확인 또는 제출 후 MP4 인코딩이 끝날 때까지 기다린다. 두 번째 창에서 같은 과제를 처음부터 한 번 더 수행한다. 두 번째도 제출하면 종료된다. 두 결과는 같은 session 값과 서로 다른 run 값으로 연결된다.
+5. Esc로 중단하면 해당 시도의 영상을 저장하지 않고 종료한다. 앞서 저장된 시도는 자동 삭제되지 않는다. 강제 종료 시 임시 프레임이 남을 수 있으므로 해당 폴더를 확인한다. 창을 바꾸거나 크기를 조절하지 않는다.
+6. `outputs/S01/HUMAN/<실행번호>/` 아래의 video.mp4와 run.json을 짝으로 보관한다. 연구자만 접근하는 저장소를 쓴다. 사람 실험에는 GPT나 외부 서버가 필요 없다. 같은 PC에서 두 번째 사람을 녹화할 때는 새 명령으로 시작한다.
+
+사람 20명 × 2회 = 원본 40개. 두 시도 중 개인정보, 과제 성공, 정상 녹화를 모두 통과한 첫 시도를 채택한다. 둘 다 실패하면 결측과 사유를 기록하고 새 수집 여부를 연구 계획에 따라 결정한다.
+
+## 검수와 내보내기
+
+```bash
+python review.py sheet
+# outputs/review.csv를 UTF-8 CSV로 편집하고 저장
+python review.py export
+```
+
+- sheet는 새 실행만 추가한다. 여러 PC에서 찍었다면 각 PC의 outputs 아래 하위 경로를 그대로 합친 뒤 중앙에서 표를 만든다. 검수 중인 표는 별도 백업한다.
+- 자동 상태 MANUAL_REVIEW는 수동 검수 대기다. INCOMPLETE는 미제출·오류, CHECK_CAPTURE는 포커스·리사이즈·프레임 문제다. 그 밖의 CHECK 항목은 해당 단서 로그를 확인한다. 제출 버튼만으로 내용 정답을 보장하지 않는다.
+- 영상을 직접 확인하고 privacy(개인정보 없음), task(지시 전체 이행), capture(화질·커서·누락 없음)에 각각 PASS 또는 FAIL을 입력한다. 에이전트는 consistency(사람과 화면 일치), leakage(출처 노출 없음), comparability(동일 조건), cue(배정 조작 충족, BASE는 추가 지시 없음)도 판정한다.
+- rating과 note에 기술 평가와 근거를 기록한다. 사람은 첫 적격 시도, 에이전트는 셀별 기술 평가 최고 후보 한 개에만 select 열을 YES로 표시한다. 순번, 최고점, 동점 처리는 연구자가 확인한다. 사람처럼 보이는 정도는 선정 기준에서 제외한다.
+- export는 자동 상태, 수동 PASS, 중복 슬롯, SHA-256을 검사해 `outputs/blind/V###.mp4`만 복사한다. 일부 슬롯만으로도 실행되므로 최종 출력이 **100 / 100**인지 확인한다. 기존 blind 폴더는 덮어쓰지 않는다. 평가자에게 검수표나 이 저장소를 함께 제공하면 조건을 추론할 수 있다.
+
+## 검증 범위
+
+Linux Chromium에서 7종 화면 로드, 모의 사람 2회 저장, C3 입력, MP4 디코딩과 검수 후 복사를 테스트한다. 자동 입력은 사람 실험 자료로 사용하지 않는다. 실제 배포 전 사용 PC에서 한글·커서·입력·두 번째 창과 녹화본 전체를 확인한다. 실모델 조합은 [파일럿 점검](AGENT.md)을 별도로 거친다.

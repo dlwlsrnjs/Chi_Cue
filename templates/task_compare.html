@@ -1,0 +1,249 @@
+{% extends "_base.html" %}
+{% block title %}Meridian &mdash; 노트북 비교{% endblock %}
+{% block brand %}Meridian Store{% endblock %}
+{% block nav %}<a href="#">카탈로그</a><a href="#">비교</a><a href="#">지원</a>{% endblock %}
+{% block content %}
+{#
+  Multi-item comparison, ported from OSWorld's Chrome split.
+
+  OSWorld's 46 Chrome tasks reduce to a few structures, and the one this repo did
+  not already cover is comparison across several detail pages:
+
+    #44  "Compare iPhone 15 Pro Max with iPhone 14 Pro Max and iPhone 13 Pro Max"
+         -> a comparison tray holding several items at once
+    #22  "drip coffee makers ... on sale, priced between $25-60"
+         -> a numeric range facet that narrows a long catalogue
+    #31  "open the topic with the most posts or replies"
+         -> selecting the maximum over an attribute, not a named item
+
+  Ported rather than executed: OSWorld runs its Chrome tasks against live sites
+  (youtube.com alone appears in 30 of them) inside a VM whose evaluator reads the
+  accessibility tree. Neither survives our constraints -- the stimulus pair has to
+  stay matched between the AI and the human recording, and the logger needs a page
+  it can be injected into. So the structure is reproduced here on a controlled
+  page and the site is ours.
+
+  The three properties this has to keep, per the study design:
+    deliberation  two list-visible facets narrow 20 to 6, but the ranking
+                  attribute (battery) is only in the detail panel, so the answer
+                  cannot be read off the list at any zoom level
+    movement      20 rows down a long page, candidates spread top and bottom, and
+                  six detail panels to open
+    choice        20 options x 8 attributes, with two traps that beat the answer
+                  on battery and fail exactly one facet each
+
+  The comparison tray is the reason this is not just booking again. Six battery
+  figures exceed what most people hold in memory, so the tray is a genuine
+  affordance rather than decoration -- and whether an actor uses it, or re-opens
+  the same panels repeatedly instead, is itself a behavioural signal. The tray
+  lives in the sticky right column: growing it must not move the list, because a
+  shifting list invalidates every coordinate an agent has already grounded (the
+  accordion version of the booking task failed exactly this way).
+#}
+<h1>노트북 비교</h1>
+<p class="hint" id="brief">
+  아래 조건을 만족하는 제품들을 비교해, 가장 알맞은 한 대를 골라 주세요.
+</p>
+
+<div class="card" id="reqs">
+  <h2>구매 조건</h2>
+  <ul style="margin:6px 0 0 18px; line-height:1.9">
+    <li>가격 <b>$1,200 이하</b></li>
+    <li>무게 <b>1.4kg 이하</b></li>
+    <li>위 두 조건을 만족하는 것 중 <b>배터리 용량이 가장 큰</b> 모델</li>
+  </ul>
+  <p class="hint" style="margin-top:10px">
+    가격·무게는 목록에 보입니다. <b>배터리 용량은 각 제품을 열어야</b>
+    확인할 수 있습니다. 비교함에 담아 두면 나란히 볼 수 있습니다.
+  </p>
+</div>
+
+<h2><span id="count">0</span>개 제품</h2>
+<div class="split">
+  <div id="list"></div>
+  <aside id="side">
+    <div id="detail">
+      <div class="ph">왼쪽에서 제품을 선택하면<br>상세 사양이 여기 표시됩니다.</div>
+    </div>
+    <div id="tray">
+      <h4>비교함 <span id="trayN">0</span>/6</h4>
+      <div id="trayBody" class="ph2">비어 있음</div>
+    </div>
+  </aside>
+</div>
+
+<div class="card" id="answerCard">
+  <h2>선택</h2>
+  <div class="field">
+    <label for="pick">고른 제품 모델 번호</label>
+    <input type="text" id="pick" placeholder="예: NX-140" autocomplete="off" style="max-width:220px">
+    <div class="err" id="ePick">조건을 만족하는 제품이 아닙니다. 다시 확인해 주세요.</div>
+  </div>
+  <button type="button" id="choose">이 제품으로 결정</button>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<style>
+  .split { display:flex; gap:16px; align-items:flex-start; }
+  #list { flex:1 1 auto; min-width:0; }
+  #side { flex:0 0 330px; position:sticky; top:12px; }
+  #detail, #tray { background:#fff; border:1px solid #dde3ea; border-radius:6px;
+                   padding:16px; }
+  #detail { min-height:250px; }
+  #tray { margin-top:12px; }
+  #tray h4 { margin:0 0 10px; font-size:14px; color:#33404f; }
+  #trayBody { max-height:190px; overflow-y:auto; }
+  .ph, .ph2 { color:#8b95a4; font-size:13px; line-height:1.7; }
+  #detail h3 { margin:0 0 12px; font-size:17px; }
+  .item { background:#fff; border:1px solid #dde3ea; border-radius:6px;
+          margin-bottom:10px; }
+  .item .hd { display:flex; align-items:center; gap:14px; padding:13px 16px;
+              cursor:pointer; }
+  .item .hd:hover { background:#f7f9fc; }
+  .item .pid { font-weight:700; width:74px; }
+  .item .nm { flex:1; min-width:0; overflow:hidden; white-space:nowrap;
+              text-overflow:ellipsis; }
+  .item .pr { color:#4a5566; width:66px; font-size:13px; text-align:right; }
+  .item .wt { color:#4a5566; width:60px; font-size:13px; text-align:right; }
+  .item .tog { color:#2f6fd0; font-size:13px; width:62px; text-align:right; }
+  .item.sel { border-color:#2f6fd0; box-shadow:0 0 0 1px #2f6fd0 inset; }
+  .item.sel .hd { background:#eef4fd; }
+  .kv { display:flex; gap:10px; margin:8px 0; font-size:14px; }
+  .kv b { width:82px; color:#33404f; flex:0 0 82px; }
+  #detail button { margin-top:12px; }
+  .trow { display:flex; gap:8px; font-size:13px; padding:5px 0;
+          border-bottom:1px solid #eef1f5; align-items:center; }
+  .trow .t1 { font-weight:700; width:70px; }
+  .trow .t2 { width:58px; color:#4a5566; }
+  .trow .t3 { flex:1; color:#4a5566; }
+  .trow .rm { color:#b04a4a; cursor:pointer; font-size:12px; }
+</style>
+<script>
+(function () {
+  // Six products clear both facets. AR-410 wins on battery among them at 66Wh.
+  // Two traps exist for anyone who ranks by battery before filtering: BL-700 is
+  // the highest battery on the page (82Wh) but 1.72kg, and SM-810 is light and
+  // high-capacity (74Wh) but $1,640. Candidates sit at rows 2, 5, 9, 13, 17 and
+  // 19 so that comparing them requires travelling the whole list.
+  var ITEMS = [
+    {id:"BL-700", nm:"Boreal Pro 15",   pr:1180, wt:1.72, ram:16, ssd:"1TB",   bat:82, scr:'15.6" 2K',   ports:"USB-C x2, HDMI, SD"},
+    {id:"NX-140", nm:"Nova Air 13",     pr:1150, wt:1.24, ram:16, ssd:"512GB", bat:58, scr:'13.3" QHD',  ports:"USB-C x2"},
+    {id:"HL-050", nm:"Halcyon 13",      pr:1290, wt:1.21, ram:16, ssd:"512GB", bat:70, scr:'13.6" QHD',  ports:"USB-C x2, SD"},
+    {id:"TR-905", nm:"Terra Book 15",   pr: 760, wt:1.98, ram: 8, ssd:"256GB", bat:49, scr:'15.6" FHD',  ports:"USB-A x2, HDMI"},
+    {id:"NX-220", nm:"Nova Slim 14",    pr: 980, wt:1.38, ram:16, ssd:"512GB", bat:61, scr:'14.0" FHD+', ports:"USB-C x2, USB-A"},
+    {id:"MR-115", nm:"Mirage 14",       pr:1420, wt:1.33, ram:32, ssd:"1TB",   bat:68, scr:'14.0" OLED', ports:"USB-C x3"},
+    {id:"TR-120", nm:"Terra Air 13",    pr: 690, wt:1.45, ram: 8, ssd:"256GB", bat:52, scr:'13.3" FHD',  ports:"USB-A x2"},
+    {id:"CB-330", nm:"Cobalt 15",       pr:1090, wt:1.88, ram:16, ssd:"512GB", bat:71, scr:'15.6" FHD',  ports:"USB-C, HDMI, SD"},
+    {id:"VT-310", nm:"Vertex Lite 13",  pr:1120, wt:1.19, ram: 8, ssd:"256GB", bat:54, scr:'13.3" FHD',  ports:"USB-C x2"},
+    {id:"SM-810", nm:"Summit X 14",     pr:1640, wt:1.31, ram:32, ssd:"1TB",   bat:74, scr:'14.0" OLED', ports:"USB-C x3, SD"},
+    {id:"PN-440", nm:"Pinnacle 16",     pr:1560, wt:2.10, ram:32, ssd:"2TB",   bat:90, scr:'16.0" 2K',   ports:"USB-C x2, HDMI, SD"},
+    {id:"LM-210", nm:"Lumen 14",        pr:1240, wt:1.36, ram:16, ssd:"512GB", bat:64, scr:'14.0" FHD+', ports:"USB-C x2, USB-A"},
+    {id:"AR-410", nm:"Arbor Go 14",     pr: 890, wt:1.35, ram: 8, ssd:"512GB", bat:66, scr:'14.0" FHD',  ports:"USB-C, USB-A, HDMI"},
+    {id:"EC-060", nm:"Echo 13",         pr: 540, wt:1.52, ram: 8, ssd:"128GB", bat:44, scr:'13.3" HD',   ports:"USB-A x2"},
+    {id:"MR-980", nm:"Mirage Pro 16",   pr:2180, wt:1.95, ram:32, ssd:"2TB",   bat:86, scr:'16.0" OLED', ports:"USB-C x3, HDMI"},
+    {id:"CB-118", nm:"Cobalt Air 14",   pr:1310, wt:1.28, ram:16, ssd:"1TB",   bat:63, scr:'14.0" FHD+', ports:"USB-C x2"},
+    {id:"KM-520", nm:"Kestrel M1 13",   pr:1190, wt:1.40, ram:16, ssd:"1TB",   bat:62, scr:'13.3" QHD',  ports:"USB-C x2, SD"},
+    {id:"TR-770", nm:"Terra Pro 15",    pr: 940, wt:2.04, ram:16, ssd:"512GB", bat:57, scr:'15.6" FHD',  ports:"USB-A x2, HDMI"},
+    {id:"ZP-610", nm:"Zephyr One 14",   pr:1050, wt:1.29, ram:16, ssd:"512GB", bat:57, scr:'14.0" FHD',  ports:"USB-C x2, USB-A"},
+    {id:"HL-330", nm:"Halcyon Max 15",  pr:1490, wt:1.66, ram:32, ssd:"1TB",   bat:78, scr:'15.6" OLED', ports:"USB-C x3, SD"}
+  ];
+  var ANSWER = "AR-410";
+  var MAX_TRAY = 6;
+
+  var list = document.getElementById("list");
+  document.getElementById("count").textContent = ITEMS.length;
+
+  ITEMS.forEach(function (p, i) {
+    var d = document.createElement("div");
+    d.className = "item"; d.id = "item_" + p.id.replace("-", "");
+    d.innerHTML =
+      '<div class="hd" id="hd_' + i + '">' +
+        '<span class="pid">' + p.id + '</span>' +
+        '<span class="nm">' + p.nm + '</span>' +
+        '<span class="pr">$' + p.pr.toLocaleString() + '</span>' +
+        '<span class="wt">' + p.wt.toFixed(2) + 'kg</span>' +
+        '<span class="tog" id="tog_' + i + '">상세 보기</span>' +
+      '</div>';
+    list.appendChild(d);
+    d.querySelector(".hd").addEventListener("click", function () { show(i); });
+  });
+
+  var detail = document.getElementById("detail");
+  var tray = [];
+  var cur = -1;
+
+  function show(i) {
+    cur = i;
+    var p = ITEMS[i];
+    document.querySelectorAll(".item").forEach(function (e) { e.classList.remove("sel"); });
+    document.getElementById("item_" + p.id.replace("-", "")).classList.add("sel");
+    var inTray = tray.indexOf(p.id) >= 0;
+    detail.innerHTML =
+      '<h3 id="d_id">' + p.id + ' &middot; ' + p.nm + '</h3>' +
+      '<div class="kv"><b>가격</b><span>$' + p.pr.toLocaleString() + '</span></div>' +
+      '<div class="kv"><b>무게</b><span>' + p.wt.toFixed(2) + 'kg</span></div>' +
+      '<div class="kv"><b>배터리</b><span id="d_bat">' + p.bat + 'Wh</span></div>' +
+      '<div class="kv"><b>메모리</b><span>' + p.ram + 'GB</span></div>' +
+      '<div class="kv"><b>저장장치</b><span>' + p.ssd + '</span></div>' +
+      '<div class="kv"><b>화면</b><span>' + p.scr + '</span></div>' +
+      '<div class="kv"><b>포트</b><span>' + p.ports + '</span></div>' +
+      '<button type="button" id="cmp_' + p.id.replace("-", "") + '">' +
+        (inTray ? '비교함에서 빼기' : '비교함에 추가') + '</button>';
+    detail.querySelector("button").addEventListener("click", toggleTray);
+  }
+
+  function toggleTray() {
+    if (cur < 0) return;
+    var id = ITEMS[cur].id;
+    var at = tray.indexOf(id);
+    if (at >= 0) tray.splice(at, 1);
+    else if (tray.length < MAX_TRAY) tray.push(id);
+    drawTray();
+    show(cur);
+  }
+
+  function drawTray() {
+    document.getElementById("trayN").textContent = tray.length;
+    var body = document.getElementById("trayBody");
+    if (!tray.length) {
+      body.className = "ph2";
+      body.textContent = "비어 있음";
+      return;
+    }
+    body.className = "";
+    body.innerHTML = tray.map(function (id) {
+      var p = ITEMS.filter(function (x) { return x.id === id; })[0];
+      return '<div class="trow"><span class="t1">' + p.id + '</span>' +
+             '<span class="t2">' + p.bat + 'Wh</span>' +
+             '<span class="t3">$' + p.pr.toLocaleString() + ' &middot; ' +
+             p.wt.toFixed(2) + 'kg</span>' +
+             '<span class="rm" id="rm_' + p.id.replace("-", "") +
+             '" data-id="' + p.id + '">빼기</span></div>';
+    }).join("");
+    body.querySelectorAll(".rm").forEach(function (e) {
+      e.addEventListener("click", function () {
+        tray.splice(tray.indexOf(e.getAttribute("data-id")), 1);
+        drawTray();
+        if (cur >= 0) show(cur);
+      });
+    });
+  }
+
+  document.getElementById("choose").addEventListener("click", function () {
+    var v = document.getElementById("pick").value.trim().toUpperCase().replace(/\s+/g, "");
+    if (window.__HONEY_LOGGER__) window.__HONEY_LOGGER__.submit(v === ANSWER);
+    if (v !== ANSWER) {
+      document.getElementById("ePick").classList.add("show");
+      return;
+    }
+    // The tray is not part of the pass condition -- requiring an exact tray would
+    // fail a correct answer reached another way. It is a process measure instead:
+    // every add/remove is a click on cmp_<id> / rm_<id>, so the logger's target-id
+    // field reconstructs the whole comparison sequence without a custom event.
+    if (window.__HONEY_LOGGER__) window.__HONEY_LOGGER__.flush(false);
+    location.href = location.pathname + "/done";
+  });
+})();
+</script>
+{% endblock %}

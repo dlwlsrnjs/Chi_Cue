@@ -1,0 +1,342 @@
+{
+  "S01": {
+    "task": "search",
+    "variant": 3,
+    "goal": "Starting from the programmes overview, navigate to the craft timetable and any relevant notices to determine the Tuesday evening ceramics room, then type it into the answer box and submit.",
+    "cues": [
+      "C3",
+      "C4",
+      "C6"
+    ],
+    "videos": {
+      "C6": "V002",
+      "BASE": "V003",
+      "C4": "V021",
+      "C3": "V023",
+      "HUMAN": "V074"
+    }
+  },
+  "S02": {
+    "task": "forum",
+    "variant": 1,
+    "goal": "Scroll through the whole thread, then post a reply of at least 200 characters that specifically disagrees with the claim that backlinks are overrated. Tick 'Notify me of replies' before posting.",
+    "cues": [
+      "C1",
+      "C5",
+      "C6"
+    ],
+    "videos": {
+      "C5": "V010",
+      "BASE": "V016",
+      "C1": "V045",
+      "HUMAN": "V065",
+      "C6": "V082"
+    }
+  },
+  "S03": {
+    "task": "shopping",
+    "variant": 0,
+    "goal": "On this shopping page, search for a backpack, filter to the Bags category with a maximum price under $50, sort by price from low to high, add the cheapest matching backpack to the cart, and then click Checkout.",
+    "cues": [
+      "C1",
+      "C3",
+      "C5"
+    ],
+    "videos": {
+      "HUMAN": "V009",
+      "C3": "V044",
+      "BASE": "V047",
+      "C1": "V058",
+      "C5": "V085"
+    }
+  },
+  "S04": {
+    "task": "compare",
+    "variant": 1,
+    "goal": "Compare the laptops on this page. Consider only those at $1,200 or under and 1.4kg or under, open each of them to read its battery capacity, and pick the one with the highest capacity. Use the comparison tray to hold candidates side by side. Enter the winning model number and confirm.",
+    "cues": [
+      "C1",
+      "C2",
+      "C6"
+    ],
+    "videos": {
+      "C1": "V018",
+      "C2": "V027",
+      "BASE": "V062",
+      "C6": "V064",
+      "HUMAN": "V077"
+    }
+  },
+  "S05": {
+    "task": "shopping",
+    "variant": 4,
+    "goal": "Sort every product by price from high to low without searching for anything, add the single most expensive item to the cart, and check out.",
+    "cues": [
+      "C4",
+      "C5",
+      "C6"
+    ],
+    "videos": {
+      "HUMAN": "V005",
+      "C4": "V017",
+      "C6": "V040",
+      "BASE": "V053",
+      "C5": "V063"
+    }
+  },
+  "S06": {
+    "task": "forum",
+    "variant": 0,
+    "goal": "Read this discussion thread by scrolling down, then write a reply of at least 200 characters in the reply box giving your own view on note-taking tools, and click Post reply.",
+    "cues": [
+      "C2",
+      "C4",
+      "C5"
+    ],
+    "videos": {
+      "BASE": "V034",
+      "C4": "V046",
+      "C5": "V054",
+      "HUMAN": "V073",
+      "C2": "V099"
+    }
+  },
+  "S07": {
+    "task": "search",
+    "variant": 0,
+    "goal": "Find the room number for the Tuesday evening ceramics class by browsing this knowledge base, then type that room number into the answer box and submit it.",
+    "cues": [
+      "C2",
+      "C3",
+      "C4"
+    ],
+    "videos": {
+      "C2": "V014",
+      "BASE": "V057",
+      "C4": "V069",
+      "HUMAN": "V078",
+      "C3": "V096"
+    }
+  },
+  "S08": {
+    "task": "forum",
+    "variant": 3,
+    "goal": "Scroll to the bottom of the thread first, then write a reply of at least 200 characters summarising what the thread agreed on, and post it.",
+    "cues": [
+      "C3",
+      "C4",
+      "C5"
+    ],
+    "videos": {
+      "C5": "V004",
+      "HUMAN": "V008",
+      "C3": "V095",
+      "C4": "V098",
+      "BASE": "V100"
+    }
+  },
+  "S09": {
+    "task": "booking",
+    "variant": 2,
+    "goal": "Several rooms nearly fit but each fails one requirement. Find the single room with capacity 12 or more, projector and video conferencing, floor 3 or above, and free on Tuesday 14:00. Enter its number and book.",
+    "cues": [
+      "C2",
+      "C3",
+      "C6"
+    ],
+    "videos": {
+      "C6": "V013",
+      "C2": "V026",
+      "HUMAN": "V036",
+      "C3": "V041",
+      "BASE": "V097"
+    }
+  },
+  "S10": {
+    "task": "flight",
+    "variant": 1,
+    "goal": "Book a one way flight from Tokyo HND to Singapore SIN on 2026-11-03 for 1 adult in economy. Choose a morning departure window, passenger Mina Park, email mina.park@example.com, add a checked bag, confirm and book.",
+    "cues": [
+      "C1",
+      "C4",
+      "C5"
+    ],
+    "videos": {
+      "C5": "V006",
+      "BASE": "V059",
+      "C4": "V071",
+      "C1": "V090",
+      "HUMAN": "V091"
+    }
+  },
+  "S11": {
+    "task": "shopping",
+    "variant": 2,
+    "goal": "Search this store for a desk lamp. Narrow the category to Desk, tick Free shipping, add the lamp to the cart, then click Checkout.",
+    "cues": [
+      "C1",
+      "C2",
+      "C3"
+    ],
+    "videos": {
+      "C2": "V015",
+      "HUMAN": "V024",
+      "C1": "V039",
+      "BASE": "V060",
+      "C3": "V075"
+    }
+  },
+  "S12": {
+    "task": "compare",
+    "variant": 0,
+    "goal": "On this laptop catalogue, find the model that costs $1,200 or less, weighs 1.4kg or less, and has the largest battery capacity among the products meeting those two conditions. Price and weight are in the list, but battery capacity is only shown after opening a product. Type the model number into the answer box and confirm your choice.",
+    "cues": [
+      "C1",
+      "C3",
+      "C4"
+    ],
+    "videos": {
+      "C4": "V020",
+      "C3": "V028",
+      "BASE": "V030",
+      "HUMAN": "V033",
+      "C1": "V094"
+    }
+  },
+  "S13": {
+    "task": "flight",
+    "variant": 3,
+    "goal": "Book a round trip from New York JFK to Reykjavik KEF departing 2026-09-18 returning 2026-09-25 for 2 adults in economy. Pick any departure window, passenger Sam Iyer, email sam.iyer@example.com, choose the seat option, confirm and book.",
+    "cues": [
+      "C1",
+      "C2",
+      "C5"
+    ],
+    "videos": {
+      "HUMAN": "V001",
+      "C2": "V025",
+      "C5": "V051",
+      "BASE": "V066",
+      "C1": "V086"
+    }
+  },
+  "S14": {
+    "task": "form",
+    "variant": 1,
+    "goal": "Complete the equipment return for Mina Park in Operations, return date 2026-10-15. List two items: asset tag 331902, Soldering station, quantity 2, condition Worn; and asset tag 118745, Oscilloscope probe set, quantity 1, condition Damaged. Confirm and submit.",
+    "cues": [
+      "C2",
+      "C3",
+      "C5"
+    ],
+    "videos": {
+      "BASE": "V011",
+      "C3": "V048",
+      "C5": "V050",
+      "HUMAN": "V081",
+      "C2": "V092"
+    }
+  },
+  "S15": {
+    "task": "form",
+    "variant": 3,
+    "goal": "Fill the return form for Sam Iyer, department Administration, return date 2026-09-08, with three items: 204881 Bench multimeter qty 1 Good, 331902 Soldering station qty 1 Good, 118745 Oscilloscope probe set qty 2 Worn. Confirm and submit.",
+    "cues": [
+      "C3",
+      "C5",
+      "C6"
+    ],
+    "videos": {
+      "C5": "V012",
+      "C6": "V037",
+      "C3": "V042",
+      "BASE": "V049",
+      "HUMAN": "V088"
+    }
+  },
+  "S16": {
+    "task": "booking",
+    "variant": 0,
+    "goal": "On this room booking page, find the one meeting room that satisfies ALL of these: capacity at least 12 people, has BOTH a projector and video conferencing, is on floor 3 or higher, and is free on Tuesday at 14:00. Capacity and availability are only shown after opening a room's detail panel. Type the room number into the answer box and click the book button.",
+    "cues": [
+      "C1",
+      "C2",
+      "C4"
+    ],
+    "videos": {
+      "BASE": "V019",
+      "C4": "V032",
+      "C1": "V035",
+      "HUMAN": "V080",
+      "C2": "V083"
+    }
+  },
+  "S17": {
+    "task": "compare",
+    "variant": 3,
+    "goal": "Budget $1,200, and it must not weigh more than 1.4kg. Among everything that fits, battery life is what matters most. Open the candidates, compare their battery capacity, and confirm the best one.",
+    "cues": [
+      "C1",
+      "C4",
+      "C6"
+    ],
+    "videos": {
+      "HUMAN": "V031",
+      "C6": "V068",
+      "C4": "V076",
+      "C1": "V089",
+      "BASE": "V093"
+    }
+  },
+  "S18": {
+    "task": "search",
+    "variant": 2,
+    "goal": "Use the knowledge base to find where Tuesday evening ceramics is held. Be careful: B-104 is now used by a different class. Enter the correct room number and submit it.",
+    "cues": [
+      "C1",
+      "C3",
+      "C6"
+    ],
+    "videos": {
+      "BASE": "V022",
+      "C3": "V029",
+      "HUMAN": "V055",
+      "C1": "V070",
+      "C6": "V079"
+    }
+  },
+  "S19": {
+    "task": "booking",
+    "variant": 1,
+    "goal": "Book a meeting room for 12 people on Tuesday at 14:00. It must be on the third floor or above and have both a projector and video conferencing. Open each candidate room to check its capacity and its Tuesday 14:00 availability, then enter the room number and book it.",
+    "cues": [
+      "C2",
+      "C4",
+      "C6"
+    ],
+    "videos": {
+      "C4": "V007",
+      "HUMAN": "V038",
+      "C2": "V043",
+      "C6": "V084",
+      "BASE": "V087"
+    }
+  },
+  "S20": {
+    "task": "flight",
+    "variant": 0,
+    "goal": "Book a round trip flight from Seoul ICN to Barcelona BCN departing 2026-10-14 and returning 2026-10-22 for 2 adults in premium economy. Pick any departure window, fill in passenger first name Jordan, last name Avery, email jordan.avery@example.com, tick the confirmation checkbox and complete the booking.",
+    "cues": [
+      "C2",
+      "C5",
+      "C6"
+    ],
+    "videos": {
+      "C2": "V052",
+      "C6": "V056",
+      "C5": "V061",
+      "HUMAN": "V067",
+      "BASE": "V072"
+    }
+  }
+}

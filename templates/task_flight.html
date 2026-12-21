@@ -1,0 +1,163 @@
+{% extends "_base.html" %}
+{% block title %}Aurora Air &mdash; Book a flight{% endblock %}
+{% block brand %}Aurora Air{% endblock %}
+{% block nav %}<a href="#">Book</a><a href="#">Manage</a><a href="#">Check-in</a>{% endblock %}
+{% block content %}
+<h1>Book a flight</h1>
+<p class="hint">Complete every step, then submit. Steps 2 and 3 appear once step 1 is filled in.</p>
+
+<form id="bookingForm" novalidate>
+
+  <div class="card">
+    <h2>1. Itinerary</h2>
+    <div class="inline" style="margin-bottom:12px">
+      <label><input type="radio" name="triptype" value="round" id="tripRound" checked> Round trip</label>
+      <label><input type="radio" name="triptype" value="oneway" id="tripOneway"> One way</label>
+      <label><input type="radio" name="triptype" value="multi" id="tripMulti"> Multi-city</label>
+    </div>
+    <div class="row">
+      <div class="field" id="fOrigin">
+        <label for="origin">From</label>
+        <input type="text" id="origin" name="origin" placeholder="City or airport" autocomplete="off">
+        <div class="err" id="eOrigin">Select a departure airport.</div>
+      </div>
+      <div class="field" id="fDest">
+        <label for="dest">To</label>
+        <input type="text" id="dest" name="dest" placeholder="City or airport" autocomplete="off">
+        <div class="err" id="eDest">Select an arrival airport.</div>
+      </div>
+    </div>
+    <div class="row">
+      <div class="field"><label for="depart">Departure</label>
+        <input type="text" id="depart" name="depart" placeholder="YYYY-MM-DD" autocomplete="off"></div>
+      <div class="field" id="fReturn"><label for="ret">Return</label>
+        <input type="text" id="ret" name="ret" placeholder="YYYY-MM-DD" autocomplete="off"></div>
+      <div class="field"><label for="pax">Passengers</label>
+        <select id="pax" name="pax">
+          <option value="1">1 adult</option><option value="2">2 adults</option>
+          <option value="3">3 adults</option><option value="4">4 adults</option>
+        </select></div>
+      <div class="field"><label for="cabin">Cabin</label>
+        <select id="cabin" name="cabin">
+          <option value="economy">Economy</option><option value="premium">Premium economy</option>
+          <option value="business">Business</option>
+        </select></div>
+    </div>
+    <div class="field">
+      <label>Preferred departure window <span class="pill">scroll to pick</span></label>
+      <div class="scrollbox" id="slotBox"></div>
+      <div class="err" id="eSlot">Pick a departure window.</div>
+    </div>
+  </div>
+
+  <div class="card" id="step2" style="display:none">
+    <h2>2. Passenger details</h2>
+    <div class="row">
+      <div class="field"><label for="fname">First name</label>
+        <input type="text" id="fname" name="fname" placeholder="First name" autocomplete="off"></div>
+      <div class="field"><label for="lname">Last name</label>
+        <input type="text" id="lname" name="lname" placeholder="Last name" autocomplete="off"></div>
+    </div>
+    <div class="row">
+      <div class="field" id="fEmail"><label for="email">Email</label>
+        <input type="email" id="email" name="email" placeholder="name@example.com" autocomplete="off">
+        <div class="err" id="eEmail">Enter a valid email address.</div></div>
+      <div class="field"><label for="ffnum">Frequent flyer number <span class="pill">optional</span></label>
+        <input type="text" id="ffnum" name="ffnum" placeholder="AA-000000" autocomplete="off"></div>
+    </div>
+    <div class="inline">
+      <label><input type="checkbox" id="bags" name="bags"> Add checked bag (+$35)</label>
+      <label><input type="checkbox" id="seat" name="seat"> Choose seat now (+$12)</label>
+      <label><input type="checkbox" id="insure" name="insure"> Trip protection (+$24)</label>
+    </div>
+  </div>
+
+  <div class="card" id="step3" style="display:none">
+    <h2>3. Confirm</h2>
+    <p class="hint" id="summary"></p>
+    <label style="font-weight:400"><input type="checkbox" id="agree"> I confirm the details above are correct.</label>
+    <div class="err" id="eAgree">You must confirm before continuing.</div>
+    <div style="margin-top:14px">
+      <button type="submit" id="submitBtn">Complete booking</button>
+      <button type="button" class="secondary" id="resetBtn">Start over</button>
+    </div>
+  </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var SLOTS = ["05:00 - 07:00","07:00 - 09:00","09:00 - 11:00","11:00 - 13:00",
+               "13:00 - 15:00","15:00 - 17:00","17:00 - 19:00","19:00 - 21:00",
+               "21:00 - 23:00","23:00 - 01:00"];
+  var box = document.getElementById("slotBox"), chosen = null;
+  SLOTS.forEach(function (s, i) {
+    var d = document.createElement("div");
+    d.className = "opt"; d.textContent = s; d.dataset.idx = i;
+    d.addEventListener("click", function () {
+      box.querySelectorAll(".opt").forEach(function (o) { o.classList.remove("sel"); });
+      d.classList.add("sel"); chosen = s; maybeReveal();
+    });
+    box.appendChild(d);
+  });
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  document.querySelectorAll("input[name=triptype]").forEach(function (r) {
+    r.addEventListener("change", function () {
+      $("fReturn").style.display = (r.value === "oneway" && r.checked) ? "none" : "";
+    });
+  });
+
+  function maybeReveal() {
+    var ok = $("origin").value.trim() && $("dest").value.trim() && $("depart").value && chosen;
+    $("step2").style.display = ok ? "" : "none";
+    if (ok) maybeReveal3();
+  }
+  function maybeReveal3() {
+    var ok = $("fname").value.trim() && $("lname").value.trim() && $("email").value.trim();
+    $("step3").style.display = ok ? "" : "none";
+    if (ok) {
+      $("summary").textContent =
+        $("origin").value + " → " + $("dest").value + " on " + ($("depart").value || "?") +
+        ", " + chosen + ", " + $("pax").options[$("pax").selectedIndex].text +
+        ", " + $("cabin").options[$("cabin").selectedIndex].text + ".";
+    }
+  }
+  ["origin","dest","depart"].forEach(function (id) {
+    $(id).addEventListener("input", maybeReveal); $(id).addEventListener("change", maybeReveal);
+  });
+  ["fname","lname","email"].forEach(function (id) { $(id).addEventListener("input", maybeReveal3); });
+
+  function bad(fieldId, errId, isBad) {
+    document.getElementById(fieldId).classList.toggle("bad", isBad);
+    document.getElementById(errId).classList.toggle("show", isBad);
+    return isBad;
+  }
+
+  $("resetBtn").addEventListener("click", function () {
+    document.getElementById("bookingForm").reset();
+    box.querySelectorAll(".opt").forEach(function (o) { o.classList.remove("sel"); });
+    chosen = null; $("step2").style.display = "none"; $("step3").style.display = "none";
+  });
+
+  document.getElementById("bookingForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var err = false;
+    err = bad("fOrigin","eOrigin", !$("origin").value.trim()) || err;
+    err = bad("fDest","eDest", !$("dest").value.trim()) || err;
+    err = bad("fEmail","eEmail", !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test($("email").value)) || err;
+    document.getElementById("eSlot").classList.toggle("show", !chosen); err = err || !chosen;
+    document.getElementById("eAgree").classList.toggle("show", !$("agree").checked);
+    err = err || !$("agree").checked;
+    if (err) return;
+    if (window.__HONEY_LOGGER__) {
+      window.__HONEY_LOGGER__.submit(true);
+      window.__HONEY_LOGGER__.flush(false);
+    }
+    location.href = location.pathname + "/done";
+  });
+})();
+</script>
+{% endblock %}

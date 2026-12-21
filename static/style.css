@@ -1,0 +1,105 @@
+/* Deliberately plain, high-contrast styling: the stimulus should read as a
+   generic web app so participants judge behaviour, not visual design. */
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font: 15px/1.5 "DejaVu Sans", Arial, Helvetica, sans-serif;
+  color: #16191d;
+  background: #f4f6f8;
+}
+.topbar {
+  display: flex; align-items: center; gap: 24px;
+  background: #1f2c3d; color: #fff;
+  padding: 10px 20px 10px 44px;   /* left pad clears the 32px sync patch */
+}
+.brand { font-weight: 700; letter-spacing: .3px; }
+.topbar nav a { color: #cfd8e3; text-decoration: none; margin-right: 16px; }
+.topbar nav a:hover { color: #fff; text-decoration: underline; }
+.wrap { max-width: 900px; margin: 0 auto; padding: 20px 16px 60px; }
+.foot { text-align: center; color: #7a8595; font-size: 12px; padding: 20px; }
+
+h1 { font-size: 22px; margin: 8px 0 4px; }
+h2 { font-size: 17px; margin: 22px 0 8px; }
+.hint { color: #5d6b7d; font-size: 13px; margin: 0 0 18px; }
+
+.card { background: #fff; border: 1px solid #dde3ea; border-radius: 6px; padding: 18px; margin-bottom: 16px; }
+.row { display: flex; gap: 14px; flex-wrap: wrap; }
+.row > .field { flex: 1 1 220px; }
+.field { margin-bottom: 14px; }
+label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; color: #33404f; }
+input[type=text], input[type=email], input[type=number], input[type=date], input[type=search], select, textarea {
+  width: 100%; padding: 8px 10px; border: 1px solid #c3ccd8; border-radius: 4px;
+  font: inherit; background: #fff;
+}
+input:focus, select:focus, textarea:focus { outline: 2px solid #2f6fd0; outline-offset: -1px; }
+textarea { min-height: 130px; resize: vertical; }
+.inline { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+.inline label { display: flex; align-items: center; gap: 6px; font-weight: 400; margin: 0; }
+
+button, .btn {
+  font: inherit; padding: 9px 18px; border-radius: 4px; border: 1px solid #2f6fd0;
+  background: #2f6fd0; color: #fff; cursor: pointer; text-decoration: none; display: inline-block;
+}
+button.secondary, .btn.secondary { background: #fff; color: #2f6fd0; }
+button:hover, .btn:hover { filter: brightness(1.07); }
+button:disabled { opacity: .5; cursor: default; }
+
+.scrollbox { max-height: 220px; overflow-y: auto; border: 1px solid #dde3ea; border-radius: 4px; background: #fff; }
+.scrollbox .opt { padding: 9px 12px; border-bottom: 1px solid #eef1f5; cursor: pointer; }
+.scrollbox .opt:hover { background: #eef4fd; }
+.scrollbox .opt.sel { background: #dce9fb; font-weight: 600; }
+
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.item { background: #fff; border: 1px solid #dde3ea; border-radius: 6px; padding: 12px; }
+.item .name { font-weight: 600; margin-bottom: 4px; }
+.item .price { color: #1f7a3d; font-weight: 700; }
+.item .meta { color: #6a7686; font-size: 12px; margin: 4px 0 8px; }
+
+table { width: 100%; border-collapse: collapse; background: #fff; }
+th, td { border: 1px solid #dde3ea; padding: 7px 9px; text-align: left; font-size: 14px; }
+th { background: #eef1f5; }
+td input { padding: 5px 7px; }
+
+.post { background: #fff; border: 1px solid #dde3ea; border-radius: 6px; padding: 14px 16px; margin-bottom: 12px; }
+.post .who { font-weight: 700; font-size: 13px; color: #33404f; }
+.post .when { color: #8b95a4; font-size: 12px; margin-left: 8px; }
+.post p { margin: 8px 0 0; }
+
+.err { color: #b3261e; font-size: 12px; margin-top: 4px; display: none; }
+.err.show { display: block; }
+.field.bad input, .field.bad select { border-color: #b3261e; }
+
+.result { padding: 10px 12px; border-bottom: 1px solid #eef1f5; background: #fff; }
+.result a { color: #1a4fa0; font-weight: 600; text-decoration: none; }
+.result a:hover { text-decoration: underline; }
+.result .url { color: #1f7a3d; font-size: 12px; }
+.result .snip { color: #4a5566; font-size: 13px; margin-top: 3px; }
+.pill { display: inline-block; background: #eef1f5; border-radius: 10px; padding: 2px 9px; font-size: 12px; color: #4a5566; }
+.done { text-align: center; padding: 60px 20px; }
+.done h1 { font-size: 26px; color: #1f7a3d; }
+
+/* In-page listbox replacing native <select> (see customselect.js). */
+.cs-wrap { position: relative; }
+.cs-native {
+  position: absolute; width: 1px; height: 1px; opacity: 0;
+  pointer-events: none; margin: 0; padding: 0; border: 0;
+}
+.cs-btn {
+  width: 100%; text-align: left; padding: 8px 28px 8px 10px;
+  border: 1px solid #c3ccd8; border-radius: 4px; background: #fff;
+  color: #16191d; font: inherit; cursor: pointer;
+}
+.cs-btn:hover { background: #f7f9fc; }
+.cs-btn::after {
+  content: ""; position: absolute; right: 11px; top: 50%;
+  border: 5px solid transparent; border-top-color: #5d6b7d; margin-top: -2px;
+}
+.cs-wrap.open .cs-btn { outline: 2px solid #2f6fd0; outline-offset: -1px; }
+.cs-list {
+  position: absolute; z-index: 40; left: 0; right: 0; top: 100%;
+  background: #fff; border: 1px solid #c3ccd8; border-radius: 4px;
+  box-shadow: 0 6px 18px rgba(20,30,45,.16); max-height: 240px; overflow-y: auto;
+}
+.cs-opt { padding: 8px 10px; cursor: pointer; }
+.cs-opt:hover { background: #eef4fd; }
+.cs-opt.sel { background: #dce9fb; font-weight: 600; }

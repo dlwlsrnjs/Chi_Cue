@@ -1,0 +1,112 @@
+{% extends "_base.html" %}
+{% block title %}Facilities &mdash; Equipment return{% endblock %}
+{% block brand %}Facilities{% endblock %}
+{% block nav %}<a href="#">Requests</a><a href="#">Inventory</a><a href="#">Help</a>{% endblock %}
+{% block content %}
+<h1>Quarterly equipment return</h1>
+<p class="hint">
+  Fill in one row per item. Asset tags are six digits. Quantities must be whole numbers.
+  The form validates on submit and highlights anything that needs fixing.
+</p>
+
+<form id="returnForm" novalidate>
+  <div class="card">
+    <h2>Submitted by</h2>
+    <div class="row">
+      <div class="field"><label for="who">Name</label>
+        <input type="text" id="who" placeholder="Full name" autocomplete="off"></div>
+      <div class="field"><label for="dept">Department</label>
+        <select id="dept">
+          <option value="">Select…</option>
+          <option>Operations</option><option>Research</option>
+          <option>Teaching</option><option>Administration</option>
+        </select></div>
+      <div class="field"><label for="when">Return date</label>
+        <input type="text" id="when" placeholder="YYYY-MM-DD" autocomplete="off"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Items</h2>
+    <table id="itemTable">
+      <tr><th style="width:26%">Asset tag</th><th style="width:34%">Description</th>
+          <th style="width:14%">Qty</th><th style="width:26%">Condition</th></tr>
+    </table>
+    <div style="margin-top:12px">
+      <button type="button" class="secondary" id="addRow">Add another row</button>
+    </div>
+    <div class="err" id="eItems">Fix the highlighted cells before submitting.</div>
+  </div>
+
+  <div class="card">
+    <h2>Notes</h2>
+    <div class="field">
+      <label for="notes">Anything the receiving team should know?</label>
+      <textarea id="notes" placeholder="Optional notes" style="min-height:90px"></textarea>
+    </div>
+    <label style="font-weight:400"><input type="checkbox" id="confirm"> I confirm all listed items have been physically returned.</label>
+    <div class="err" id="eConfirm">You must confirm the return.</div>
+    <div style="margin-top:14px"><button type="submit" id="submitReturn">Submit return</button></div>
+  </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var table = document.getElementById("itemTable"), n = 0;
+
+  function addRow() {
+    var tr = document.createElement("tr");
+    tr.innerHTML =
+      '<td><input type="text" id="tag' + n + '" placeholder="000000" autocomplete="off"></td>' +
+      '<td><input type="text" id="desc' + n + '" placeholder="Item description" autocomplete="off"></td>' +
+      '<td><input type="text" id="qty' + n + '" placeholder="1" autocomplete="off"></td>' +
+      '<td><select id="cond' + n + '"><option value="">Select…</option>' +
+      '<option>Good</option><option>Worn</option><option>Damaged</option><option>Missing parts</option></select></td>';
+    table.appendChild(tr);
+    n++;
+  }
+  for (var i = 0; i < 4; i++) addRow();
+  document.getElementById("addRow").addEventListener("click", addRow);
+
+  document.getElementById("returnForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var bad = false, filledAny = false;
+
+    for (var i = 0; i < n; i++) {
+      var tag = document.getElementById("tag" + i),
+          desc = document.getElementById("desc" + i),
+          qty = document.getElementById("qty" + i),
+          cond = document.getElementById("cond" + i);
+      var used = tag.value.trim() || desc.value.trim() || qty.value.trim() || cond.value;
+      [tag, desc, qty, cond].forEach(function (el) { el.style.borderColor = ""; });
+      if (!used) continue;
+      filledAny = true;
+      if (!/^\d{6}$/.test(tag.value.trim())) { tag.style.borderColor = "#b3261e"; bad = true; }
+      if (!desc.value.trim()) { desc.style.borderColor = "#b3261e"; bad = true; }
+      if (!/^\d+$/.test(qty.value.trim())) { qty.style.borderColor = "#b3261e"; bad = true; }
+      if (!cond.value) { cond.style.borderColor = "#b3261e"; bad = true; }
+    }
+    if (!filledAny) bad = true;
+
+    ["who", "dept", "when"].forEach(function (id) {
+      var el = document.getElementById(id);
+      el.style.borderColor = el.value.trim() ? "" : "#b3261e";
+      if (!el.value.trim()) bad = true;
+    });
+
+    document.getElementById("eItems").classList.toggle("show", bad);
+    var noConfirm = !document.getElementById("confirm").checked;
+    document.getElementById("eConfirm").classList.toggle("show", noConfirm);
+    if (bad || noConfirm) return;
+
+    if (window.__HONEY_LOGGER__) {
+      window.__HONEY_LOGGER__.submit(true);
+      window.__HONEY_LOGGER__.flush(false);
+    }
+    location.href = location.pathname + "/done";
+  });
+})();
+</script>
+{% endblock %}

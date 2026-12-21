@@ -1,0 +1,67 @@
+{% extends "_base.html" %}
+{% block title %}Loop &mdash; Discussion{% endblock %}
+{% block brand %}Loop{% endblock %}
+{% block nav %}<a href="#">Home</a><a href="#">Topics</a><a href="#">New post</a>{% endblock %}
+{% block content %}
+<h1>Which note-taking setup actually survived a year?</h1>
+<p class="hint">Read the thread, then write a reply of at least 200 characters and post it.</p>
+
+<div id="thread"></div>
+
+<div class="card" id="replyCard">
+  <h2>Write a reply</h2>
+  <div class="field">
+    <label for="reply">Your reply</label>
+    <textarea id="reply" placeholder="Share your experience..."></textarea>
+    <div class="hint"><span id="chars">0</span> / 200 characters minimum</div>
+    <div class="err" id="eReply">Your reply is too short.</div>
+  </div>
+  <div class="inline">
+    <label><input type="checkbox" id="notify"> Notify me of replies</label>
+    <button type="button" id="postBtn">Post reply</button>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var POSTS = [
+    ["mara_k","3 days ago","I bounced between four apps in 2023 and the only thing that stuck was a plain folder of markdown files synced with git. Every app I tried had some feature I loved and one dealbreaker I couldn't work around."],
+    ["devnull","3 days ago","Same conclusion, different route. I went all-in on a database-style tool, built elaborate templates, and then realised I was spending more time maintaining the system than writing in it. Now it's one file per week and a search shortcut."],
+    ["j_orozco","2 days ago","The thing nobody mentions is export. I lost about eight months of notes when a service shut down with 30 days notice and the export was a nested JSON blob nothing could read. Whatever you pick, try exporting on day one and see what you actually get back."],
+    ["hallie.w","2 days ago","Counterpoint: plain files are great until you want backlinks and transclusion across a few thousand notes. I gave up on purity and now run a local-first app that stores markdown on disk. Best of both, mostly."],
+    ["t_reyes","2 days ago","Backlinks are overrated for most people. I tracked how often I actually followed one for a month: eleven times. Eleven. Meanwhile I searched hundreds of times. Optimise for search, not graph aesthetics."],
+    ["mara_k","2 days ago","That matches my experience honestly. The graph view is beautiful and I have never once used it to find something I needed."],
+    ["quietfox","1 day ago","Nobody has mentioned handwriting yet. I take meeting notes on paper and photograph the page into the same folder. Retention is noticeably better and I stop fiddling with formatting mid-meeting."],
+    ["devnull","1 day ago","The fiddling point is the real one. Every configurable system becomes a procrastination surface. The constraint is the feature."],
+    ["a_bertrand","1 day ago","Year three on the same setup here: dated file, one heading per topic, no tags, no folders beyond year. Search does the rest. It is boring and it has never broken."],
+    ["hallie.w","22 hours ago","Boring and unbroken is the correct goal. I'd add: whatever you choose, write down why you chose it. When you get the itch to migrate in eight months, past-you has already argued with future-you."],
+    ["j_orozco","18 hours ago","Adding to the export point — also test what happens when you have images and attachments. Text usually survives. Attachments usually don't."],
+    ["t_reyes","12 hours ago","Strong agree. My rule now is that if a tool can't round-trip my notes through a zip file I can open with no software, it doesn't get my notes."]
+  ];
+  var t = document.getElementById("thread");
+  POSTS.forEach(function (p, i) {
+    var d = document.createElement("div");
+    d.className = "post"; d.id = "post" + i;
+    d.innerHTML = '<div><span class="who">' + p[0] + '</span><span class="when">' + p[1] + '</span></div><p>' + p[2] + '</p>';
+    t.appendChild(d);
+  });
+
+  var ta = document.getElementById("reply"), chars = document.getElementById("chars");
+  ta.addEventListener("input", function () { chars.textContent = ta.value.length; });
+
+  document.getElementById("postBtn").addEventListener("click", function () {
+    if (ta.value.trim().length < 200) {
+      document.getElementById("eReply").classList.add("show");
+      return;
+    }
+    if (window.__HONEY_LOGGER__) {
+      window.__HONEY_LOGGER__.submit(true);
+      window.__HONEY_LOGGER__.flush(false);
+    }
+    location.href = location.pathname + "/done";
+  });
+})();
+</script>
+{% endblock %}

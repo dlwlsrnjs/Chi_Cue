@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Task{% endblock %}</title>
+<link rel="stylesheet" href="/static/style.css">
+<script>
+  window.__HONEY__ = {
+    slug: {{ slug|tojson }},
+    taskId: {{ task_id|tojson }},
+    syncMarker: {{ 'true' if sync_marker else 'false' }}
+  };
+</script>
+</head>
+<body>
+<header class="topbar">
+  <span class="brand">{% block brand %}Aurora{% endblock %}</span>
+  <nav>{% block nav %}{% endblock %}</nav>
+</header>
+
+<main class="wrap">
+{% block content %}{% endblock %}
+</main>
+
+<footer class="foot">Research environment &mdash; no real accounts, payments, or personal data.</footer>
+<script src="/static/logger.js"></script>
+<script src="/static/customselect.js"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

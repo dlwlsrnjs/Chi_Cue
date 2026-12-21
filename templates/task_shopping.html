@@ -1,0 +1,148 @@
+{% extends "_base.html" %}
+{% block title %}Northline &mdash; Shop{% endblock %}
+{% block brand %}Northline{% endblock %}
+{% block nav %}<a href="#">Shop</a><a href="#">Deals</a><a href="#">Cart</a>{% endblock %}
+{% block content %}
+<h1>Store</h1>
+<p class="hint">Search the catalogue, narrow it with the filters, then add the item you want to the cart and check out.</p>
+
+<div class="card">
+  <div class="row">
+    <div class="field" style="flex:2 1 320px">
+      <label for="q">Search</label>
+      <input type="search" id="q" placeholder="Search products" autocomplete="off">
+    </div>
+    <div class="field"><label for="cat">Category</label>
+      <select id="cat">
+        <option value="">All categories</option>
+        <option value="bags">Bags</option><option value="audio">Audio</option>
+        <option value="desk">Desk</option><option value="outdoor">Outdoor</option>
+      </select></div>
+    <div class="field"><label for="maxp">Max price</label>
+      <select id="maxp">
+        <option value="9999">Any price</option><option value="25">Under $25</option>
+        <option value="50">Under $50</option><option value="100">Under $100</option>
+      </select></div>
+    <div class="field"><label for="sort">Sort by</label>
+      <select id="sort">
+        <option value="rel">Relevance</option><option value="asc">Price: low to high</option>
+        <option value="desc">Price: high to low</option><option value="rating">Rating</option>
+      </select></div>
+  </div>
+  <div class="inline">
+    <label><input type="checkbox" id="instock"> In stock only</label>
+    <label><input type="checkbox" id="freeship"> Free shipping</label>
+    <button type="button" id="applyBtn">Apply filters</button>
+    <button type="button" class="secondary" id="clearBtn">Clear</button>
+  </div>
+</div>
+
+<h2><span id="count">0</span> results</h2>
+<div class="grid" id="grid"></div>
+
+<div class="card" id="cartCard" style="margin-top:20px">
+  <h2>Cart</h2>
+  <div id="cartBody"><p class="hint">Your cart is empty.</p></div>
+  <button type="button" id="checkoutBtn" disabled>Checkout</button>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var P = [
+    {n:"Trail 22L Backpack",       c:"bags",   p:42.00, r:4.5, s:true,  f:true},
+    {n:"Commuter Backpack Slim",   c:"bags",   p:38.50, r:4.2, s:true,  f:false},
+    {n:"Canvas Tote Large",        c:"bags",   p:19.99, r:4.0, s:true,  f:true},
+    {n:"Weatherproof Duffel 40L",  c:"bags",   p:74.00, r:4.6, s:false, f:true},
+    {n:"Packable Daypack",         c:"bags",   p:24.00, r:3.9, s:true,  f:false},
+    {n:"Studio Headphones H2",     c:"audio",  p:89.00, r:4.7, s:true,  f:true},
+    {n:"Wireless Earbuds Mini",    c:"audio",  p:46.00, r:4.1, s:true,  f:true},
+    {n:"Desk Microphone Pro",      c:"audio",  p:118.00,r:4.4, s:true,  f:false},
+    {n:"Clip-on Lapel Mic",        c:"audio",  p:21.50, r:3.8, s:true,  f:false},
+    {n:"Adjustable Monitor Riser", c:"desk",   p:34.00, r:4.3, s:true,  f:true},
+    {n:"Felt Desk Mat XL",         c:"desk",   p:28.00, r:4.5, s:true,  f:true},
+    {n:"Cable Management Tray",    c:"desk",   p:16.00, r:4.0, s:false, f:false},
+    {n:"LED Task Lamp",            c:"desk",   p:49.00, r:4.2, s:true,  f:true},
+    {n:"Insulated Bottle 750ml",   c:"outdoor",p:22.00, r:4.6, s:true,  f:true},
+    {n:"Folding Camp Stool",       c:"outdoor",p:31.00, r:3.7, s:true,  f:false},
+    {n:"Headlamp 400lm",           c:"outdoor",p:18.00, r:4.1, s:true,  f:true},
+    {n:"Rain Shell Lightweight",   c:"outdoor",p:96.00, r:4.4, s:true,  f:false},
+    {n:"Trekking Poles Pair",      c:"outdoor",p:57.00, r:4.3, s:false, f:true}
+  ];
+  var $ = function (id) { return document.getElementById(id); };
+  var cart = [];
+
+  function current() {
+    var q = $("q").value.trim().toLowerCase(), cat = $("cat").value,
+        maxp = parseFloat($("maxp").value), sort = $("sort").value,
+        st = $("instock").checked, fs = $("freeship").checked;
+    var out = P.filter(function (x) {
+      if (q && x.n.toLowerCase().indexOf(q) < 0) return false;
+      if (cat && x.c !== cat) return false;
+      if (x.p > maxp) return false;
+      if (st && !x.s) return false;
+      if (fs && !x.f) return false;
+      return true;
+    });
+    if (sort === "asc") out.sort(function (a,b){return a.p-b.p;});
+    else if (sort === "desc") out.sort(function (a,b){return b.p-a.p;});
+    else if (sort === "rating") out.sort(function (a,b){return b.r-a.r;});
+    return out;
+  }
+
+  function render() {
+    var out = current(), g = $("grid");
+    $("count").textContent = out.length;
+    g.innerHTML = "";
+    out.forEach(function (x, i) {
+      var d = document.createElement("div");
+      d.className = "item";
+      d.innerHTML = '<div class="name">' + x.n + '</div>' +
+        '<div class="meta">' + x.c + ' &middot; ' + x.r.toFixed(1) + '★ &middot; ' +
+        (x.s ? "in stock" : "backordered") + (x.f ? " &middot; free shipping" : "") + '</div>' +
+        '<div class="price">$' + x.p.toFixed(2) + '</div>';
+      var b = document.createElement("button");
+      b.type = "button"; b.textContent = "Add to cart";
+      b.id = "add" + i;
+      b.style.marginTop = "10px";
+      b.addEventListener("click", function () { cart.push(x); renderCart(); });
+      d.appendChild(b);
+      g.appendChild(d);
+    });
+  }
+
+  function renderCart() {
+    var b = $("cartBody");
+    if (!cart.length) { b.innerHTML = '<p class="hint">Your cart is empty.</p>';
+                        $("checkoutBtn").disabled = true; return; }
+    var total = cart.reduce(function (s, x) { return s + x.p; }, 0);
+    b.innerHTML = "<table><tr><th>Item</th><th>Price</th></tr>" +
+      cart.map(function (x) { return "<tr><td>" + x.n + "</td><td>$" + x.p.toFixed(2) + "</td></tr>"; }).join("") +
+      "<tr><th>Total</th><th>$" + total.toFixed(2) + "</th></tr></table>";
+    $("checkoutBtn").disabled = false;
+  }
+
+  ["q","cat","maxp","sort"].forEach(function (id) {
+    $(id).addEventListener("input", render); $(id).addEventListener("change", render);
+  });
+  $("instock").addEventListener("change", render);
+  $("freeship").addEventListener("change", render);
+  $("applyBtn").addEventListener("click", render);
+  $("clearBtn").addEventListener("click", function () {
+    $("q").value = ""; $("cat").value = ""; $("maxp").value = "9999";
+    $("sort").value = "rel"; $("instock").checked = false; $("freeship").checked = false;
+    render();
+  });
+  $("checkoutBtn").addEventListener("click", function () {
+    if (window.__HONEY_LOGGER__) {
+      window.__HONEY_LOGGER__.submit(true);
+      window.__HONEY_LOGGER__.flush(false);
+    }
+    location.href = location.pathname + "/done";
+  });
+
+  render();
+})();
+</script>
+{% endblock %}

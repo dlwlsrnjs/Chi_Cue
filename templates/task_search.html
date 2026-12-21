@@ -1,0 +1,189 @@
+{% extends "_base.html" %}
+{% block title %}Meridian &mdash; Knowledge base{% endblock %}
+{% block brand %}Meridian KB{% endblock %}
+{% block nav %}<a href="#" id="navHome">Home</a><a href="#" id="navBack">Back</a>{% endblock %}
+{% block content %}
+{#
+  Multi-step information seeking. Navigation is client-side (pushState) on
+  purpose: a real page load would reset performance.now() and break the single
+  monotonic timeline the analysis depends on (§6.4).
+#}
+<h1 id="pageTitle">Knowledge base</h1>
+<p class="hint" id="pageHint">
+  Find the room number for the Tuesday evening ceramics class and enter it below.
+  The answer is somewhere in the knowledge base; there is no direct search shortcut.
+</p>
+
+<div class="card" id="searchCard">
+  <div class="row">
+    <div class="field" style="flex:3 1 320px">
+      <label for="kbq">Search the knowledge base</label>
+      <input type="search" id="kbq" placeholder="Search articles" autocomplete="off">
+    </div>
+    <div class="field" style="flex:0 0 140px; align-self:flex-end">
+      <button type="button" id="goBtn" style="width:100%">Search</button>
+    </div>
+  </div>
+</div>
+
+<div id="view"></div>
+
+<div class="card" id="answerCard">
+  <h2>Your answer</h2>
+  <div class="field">
+    <label for="answer">Room number</label>
+    <input type="text" id="answer" placeholder="e.g. B-104" autocomplete="off" style="max-width:220px">
+    <div class="err" id="eAnswer">That is not the room for Tuesday evening ceramics.</div>
+  </div>
+  <button type="button" id="submitAns">Submit answer</button>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var ANSWER = "C-212";
+
+  var ARTICLES = {
+    "programmes": {
+      title: "Programmes overview",
+      body: "The centre runs three programme families: visual arts, performing arts, and craft. " +
+            "Craft covers ceramics, woodwork, and textiles. Each family publishes its own timetable; " +
+            "see the timetable index for the current term.",
+      links: ["timetables", "facilities", "membership"]
+    },
+    "timetables": {
+      title: "Timetable index",
+      body: "Timetables are published per family and per term. Craft timetables are split by " +
+            "discipline because studios are shared. Rooms are listed on the discipline page, " +
+            "not on this index.",
+      links: ["craft-timetable", "performing-timetable", "visual-timetable"]
+    },
+    "craft-timetable": {
+      title: "Craft timetable — current term",
+      body: "Woodwork: Monday 18:00, Thursday 10:00. Textiles: Wednesday 18:00, Saturday 09:00. " +
+            "Ceramics: Tuesday 18:30, Saturday 13:00. Room allocation for ceramics changed this " +
+            "term after the kiln was relocated — see the studio relocation notice.",
+      links: ["studio-relocation", "kiln-safety", "facilities"]
+    },
+    "studio-relocation": {
+      title: "Notice: ceramics studio relocation",
+      body: "Following the kiln installation, all ceramics sessions previously held in B-104 have " +
+            "moved. Tuesday evening ceramics now runs in C-212. Saturday afternoon ceramics runs " +
+            "in C-210. Signage in the B wing has been updated.",
+      links: ["kiln-safety", "facilities", "craft-timetable"]
+    },
+    "kiln-safety": {
+      title: "Kiln safety briefing",
+      body: "All ceramics participants must complete the kiln briefing before their second session. " +
+            "Briefings run in the room allocated to your session. Bring closed footwear.",
+      links: ["studio-relocation", "membership"]
+    },
+    "facilities": {
+      title: "Facilities and rooms",
+      body: "A wing: offices and meeting rooms. B wing: dry studios (B-101 to B-108). " +
+            "C wing: wet studios and kiln room (C-205 to C-214). Room allocations are published " +
+            "per session, not per room.",
+      links: ["programmes", "timetables"]
+    },
+    "membership": {
+      title: "Membership and booking",
+      body: "Members may book up to two sessions per week. Booking does not guarantee a room; " +
+            "check the relevant timetable page the week your term starts.",
+      links: ["programmes", "timetables"]
+    },
+    "performing-timetable": {
+      title: "Performing arts timetable",
+      body: "Drama: Monday 19:00 in A-210. Choir: Thursday 19:00 in A-212. No ceramics sessions " +
+            "are listed here.",
+      links: ["timetables"]
+    },
+    "visual-timetable": {
+      title: "Visual arts timetable",
+      body: "Life drawing: Tuesday 18:30 in B-104. Painting: Friday 10:00 in B-106. " +
+            "Note that B-104 is now used by life drawing on Tuesday evenings.",
+      links: ["timetables", "facilities"]
+    }
+  };
+
+  var view = document.getElementById("view");
+  var history_ = [];
+
+  function render(key) {
+    var a = ARTICLES[key];
+    if (!a) return;
+    history_.push(key);
+    // URL changes so events carry a distinguishable url_path, but the document
+    // (and therefore the monotonic clock) is never torn down.
+    window.history.pushState({ k: key }, "", location.pathname + "?a=" + key);
+    document.getElementById("pageTitle").textContent = a.title;
+    var html = '<div class="card"><p>' + a.body + '</p>';
+    if (a.links && a.links.length) {
+      html += '<h2>Related</h2>';
+      a.links.forEach(function (k) {
+        if (!ARTICLES[k]) return;
+        html += '<div class="result"><a href="#" data-k="' + k + '">' + ARTICLES[k].title + '</a>' +
+                '<div class="url">/kb/' + k + '</div></div>';
+      });
+    }
+    html += '</div>';
+    view.innerHTML = html;
+    view.querySelectorAll("a[data-k]").forEach(function (el) {
+      el.addEventListener("click", function (e) { e.preventDefault(); render(el.dataset.k); });
+    });
+    window.scrollTo(0, 0);
+  }
+
+  function search() {
+    var q = document.getElementById("kbq").value.trim().toLowerCase();
+    var hits = Object.keys(ARTICLES).filter(function (k) {
+      var a = ARTICLES[k];
+      return !q || (a.title + " " + a.body).toLowerCase().indexOf(q) >= 0;
+    });
+    document.getElementById("pageTitle").textContent = "Search results";
+    var html = '<div class="card">';
+    if (!hits.length) html += '<p class="hint">No articles matched. Try a broader term.</p>';
+    hits.forEach(function (k) {
+      var a = ARTICLES[k];
+      html += '<div class="result"><a href="#" data-k="' + k + '">' + a.title + '</a>' +
+              '<div class="url">/kb/' + k + '</div>' +
+              '<div class="snip">' + a.body.slice(0, 130) + '…</div></div>';
+    });
+    html += '</div>';
+    view.innerHTML = html;
+    view.querySelectorAll("a[data-k]").forEach(function (el) {
+      el.addEventListener("click", function (e) { e.preventDefault(); render(el.dataset.k); });
+    });
+  }
+
+  document.getElementById("goBtn").addEventListener("click", search);
+  document.getElementById("kbq").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { e.preventDefault(); search(); }
+  });
+  document.getElementById("navHome").addEventListener("click", function (e) {
+    e.preventDefault(); render("programmes");
+  });
+  document.getElementById("navBack").addEventListener("click", function (e) {
+    e.preventDefault();
+    history_.pop();
+    var prev = history_.pop();
+    render(prev || "programmes");
+  });
+
+  document.getElementById("submitAns").addEventListener("click", function () {
+    var v = document.getElementById("answer").value.trim().toUpperCase().replace(/\s+/g, "");
+    if (v !== ANSWER) {
+      document.getElementById("eAnswer").classList.add("show");
+      return;
+    }
+    if (window.__HONEY_LOGGER__) {
+      window.__HONEY_LOGGER__.submit(true);
+      window.__HONEY_LOGGER__.flush(false);
+    }
+    location.href = location.pathname + "/done";
+  });
+
+  render("programmes");
+})();
+</script>
+{% endblock %}
