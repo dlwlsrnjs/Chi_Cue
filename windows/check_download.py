@@ -44,7 +44,13 @@ def focus(title, timeout=45):
     time.sleep(.8)
     return win
 
-def execute(pilot):
+bank=json.loads(Path('scenarios.json').read_text(encoding='utf8'))
+def execute(scenario,condition):
+    pilot=condition!='HUMAN'
+    row=bank[scenario]
+    forum=row['task']=='forum'
+    title='게시판 댓글 작성' if forum else '자료실에서 정보 찾기'
+    count=len(list(root.glob('outputs/**/run.json')))
     proc=subprocess.Popen([str(exe)])
     if not pilot:
         consent=focus("ChiCue 한국어 녹화기")
@@ -54,18 +60,38 @@ def execute(pilot):
         print("Accepted installation on clean runner")
     home=focus("화면 과제 녹화",100)
     print("Opened assignment screen",home.window_text())
-    send_keys('{TAB}{TAB}'+('{SPACE}' if pilot else '')+'{TAB}{DOWN}'+
-              ('{TAB}{DOWN}{DOWN}' if pilot else '')+'{TAB}{SPACE}{TAB}{ENTER}',pause=.23)
+    cue=['BASE',*row['cues']].index(condition)+1 if pilot else 0
+    send_keys('{TAB}{TAB}'+('{SPACE}' if pilot else '')+'{TAB}'+'{DOWN}'*int(scenario[1:])+
+              ('{TAB}'+'{DOWN}'*cue if pilot else '')+'{TAB}{SPACE}{TAB}{ENTER}',pause=.20)
     for take in range(1,2 if pilot else 3):
-        w=focus("자료실에서 정보 찾기")
-        print("Opened S01",take,w.window_text())
+        w=focus(title)
+        print("Opened",scenario,condition,take,w.window_text())
         send_keys('{ENTER}')
         time.sleep(1.1)
-        # S01 starts with two navigation links, a search box and button, then three article links.
-        send_keys('{TAB 8}',pause=.16)
-        send_keys(('x{BACKSPACE}' if pilot else '')+'c-212{TAB}{ENTER}',pause=.19)
-        wait_for(lambda: not window('자료실에서 정보 찾기') or
-                 len(list(root.glob('outputs/**/run.json')))>=(2+take if pilot else take))
+        if forum:
+            if condition=='C1':
+                from pywinauto.mouse import move
+                for xy in [(155,240),(194,230),(240,218),(283,220),(305,227),(303,229)]:
+                    move(coords=xy)
+                    time.sleep(.15)
+            if condition=='C4':
+                send_keys('{PGDN}{PGDN}{PGUP}',pause=.65)
+                # Restore focus to the start of the document for keyboard navigation.
+                send_keys('^{HOME}')
+                time.sleep(.5)
+            send_keys('{TAB 4}',pause=.15)
+            send_keys('한글입력기능점검'*28,pause=.012)
+            if condition=='C5':
+                send_keys('^{HOME}^{END}',pause=.55)
+            send_keys('{TAB}{SPACE}{TAB}{ENTER}',pause=.22)
+        else:
+            send_keys('{TAB 8}',pause=.16)
+            if condition=='C2':
+                time.sleep(1.2)
+            if condition=='C6':
+                send_keys('b-104^a',pause=.16)
+            send_keys(('x{BACKSPACE}' if condition=='C3' else '')+'c-212{TAB}{ENTER}',pause=.19)
+        wait_for(lambda: len(list(root.glob('outputs/**/run.json')))>=count+take,25)
         time.sleep(.8)
     done=focus("과제 녹화")
     print("Completion:",[x.window_text() for x in done.children() if x.class_name()=='Static'][:2])
@@ -73,13 +99,15 @@ def execute(pilot):
     proc.wait(timeout=25)
     assert proc.returncode==0
 
-execute(False)
-execute(True)
+execute('S01','HUMAN')
+assignments={'BASE':'S01','C3':'S01','C6':'S01','C2':'S07','C1':'S02','C5':'S02','C4':'S06'}
+for cue,sid in assignments.items():
+    execute(sid,cue)
 out=root/'outputs'
 human=out/'reproductions/batch-win_test/S01/HUMAN'
 pilot=out/'human_roleplay_pilots/batch-win_test'
-runs=list(human.glob('*/run.json'))+list(pilot.glob('S01/PILOT_C3/*/run.json'))
-assert len(runs)==3 and len(list(out.rglob('run.json')))==len(list(out.rglob('video.mp4')))==3
+runs=list(human.glob('*/run.json'))+list(pilot.glob('S*/PILOT_*/*/run.json'))
+assert len(runs)==9 and len(list(out.rglob('run.json')))==len(list(out.rglob('video.mp4')))==9
 ffmpeg=next(root.glob('ko-*/imageio_ffmpeg/binaries/ffmpeg*.exe'))
 sessions=set()
 takes=set()
@@ -106,12 +134,24 @@ for path in runs:
         sessions.add(r['session'])
         takes.add(r['take'])
     else:
-        assert r['condition']=='PILOT_C3' and r['provenance']=='HUMAN_ROLEPLAY_PILOT'
-        assert r['assigned_condition']=='C3' and r['operator']=='human' and r['status']=='PILOT_REVIEW'
-        assert r['metrics']['backspaces']==1 and r['reference_slot']=='V023'
+        c=r['assigned_condition']
+        assert r['condition']=='PILOT_'+c and r['provenance']=='HUMAN_ROLEPLAY_PILOT'
+        assert r['scenario']==assignments[c] and r['operator']=='human' and r['status']=='PILOT_REVIEW'
+        assert r['reference_slot']==bank[assignments[c]]['videos'][c]
+        if c=='C3':
+            assert r['metrics']['backspaces']==1
+        if c=='C1':
+            assert r['metrics']['pointerDistance']>0
+        if c=='C4':
+            assert r['metrics']['scrollEvents']>0
         with (pilot/'pilot_index.csv').open(encoding='utf-8-sig') as f:
             rows=list(csv.DictReader(f))
-        assert len(rows)==1 and rows[0]['sha256']==r['sha256'] and pilot/rows[0]['file']==video
-        assert rows[0]['backspaces']=='1'
+        assert len(rows)==7 and {x['assigned_condition'] for x in rows}==set(assignments)
+        entry=next(x for x in rows if x['run']==r['run'])
+        assert entry['sha256']==r['sha256'] and pilot/entry['file']==video
+        assert entry['reference_slot']==r['reference_slot'] and entry['assigned_condition']==c
+        assert float(entry['seconds'])==r['seconds']
+        for key in ['backspaces','scrollEvents','scrollReversals','revisits','clicks','lostFocus','resized']:
+            assert int(entry[key])==r['metrics'][key]
     print("Decoded and verified",r['condition'],r['take'],r['seconds'],r['frames'],r['status'])
 assert takes=={1,2} and len(sessions)==1
