@@ -1,0 +1,310 @@
+{
+  "BASE": {
+    "pointer": true,
+    "curved": true,
+    "micro_adjust": false,
+    "jitter_px": 0.22,
+    "bow_min": 0.025,
+    "bow_max": 0.09,
+    "undershoot_prob": 0.0,
+    "duration_scale": 1.05,
+    "typing": false,
+    "typing_median_s": 0.105,
+    "typing_sigma": 0.34,
+    "field_start_pause_range": [
+      0.25,
+      0.85
+    ],
+    "word_pause_range": [
+      0.04,
+      0.22
+    ],
+    "burst_pause_range": [
+      0.1,
+      0.38
+    ],
+    "sentence_pause_range": [
+      0.24,
+      0.85
+    ],
+    "typing_think_pause_range": [
+      0.35,
+      1.05
+    ],
+    "typing_burst_len_range": [
+      3,
+      8
+    ],
+    "typing_think_pause_prob": 0.045,
+    "max_key_gap_s": 1.15,
+    "force_one_correction": false,
+    "typo_rate": 0.0,
+    "scroll": true,
+    "pause_rhythm": false,
+    "idle": false
+  },
+  "C1": {
+    "pointer": true,
+    "curved": true,
+    "micro_adjust": true,
+    "jitter_px": 0.65,
+    "bow_min": 0.12,
+    "bow_max": 0.42,
+    "undershoot_prob": 0.35,
+    "duration_scale": 1.12,
+    "typing": true,
+    "typing_median_s": 0.105,
+    "typing_sigma": 0.34,
+    "field_start_pause_range": [
+      0.25,
+      0.85
+    ],
+    "word_pause_range": [
+      0.04,
+      0.22
+    ],
+    "burst_pause_range": [
+      0.1,
+      0.38
+    ],
+    "sentence_pause_range": [
+      0.24,
+      0.85
+    ],
+    "typing_think_pause_range": [
+      0.35,
+      1.05
+    ],
+    "typing_burst_len_range": [
+      3,
+      8
+    ],
+    "typing_think_pause_prob": 0.045,
+    "max_key_gap_s": 1.15,
+    "force_one_correction": false,
+    "typo_rate": 0.0,
+    "scroll": true,
+    "pause_rhythm": false,
+    "idle": false
+  },
+  "C2": {
+    "pointer": true,
+    "curved": true,
+    "micro_adjust": false,
+    "jitter_px": 0.22,
+    "bow_min": 0.025,
+    "bow_max": 0.09,
+    "undershoot_prob": 0.0,
+    "duration_scale": 1.05,
+    "typing": true,
+    "typing_median_s": 0.105,
+    "typing_sigma": 0.34,
+    "field_start_pause_range": [
+      0.25,
+      0.85
+    ],
+    "word_pause_range": [
+      0.04,
+      0.22
+    ],
+    "burst_pause_range": [
+      0.1,
+      0.38
+    ],
+    "sentence_pause_range": [
+      0.24,
+      0.85
+    ],
+    "typing_think_pause_range": [
+      0.35,
+      1.05
+    ],
+    "typing_burst_len_range": [
+      3,
+      8
+    ],
+    "typing_think_pause_prob": 0.045,
+    "max_key_gap_s": 1.15,
+    "force_one_correction": false,
+    "typo_rate": 0.0,
+    "scroll": true,
+    "pause_rhythm": true,
+    "idle": false
+  },
+  "C3": {
+    "pointer": true,
+    "curved": true,
+    "micro_adjust": false,
+    "jitter_px": 0.22,
+    "bow_min": 0.025,
+    "bow_max": 0.09,
+    "undershoot_prob": 0.0,
+    "duration_scale": 1.05,
+    "typing": true,
+    "typing_median_s": 0.105,
+    "typing_sigma": 0.34,
+    "field_start_pause_range": [
+      0.25,
+      0.85
+    ],
+    "word_pause_range": [
+      0.04,
+      0.22
+    ],
+    "burst_pause_range": [
+      0.1,
+      0.38
+    ],
+    "sentence_pause_range": [
+      0.24,
+      0.85
+    ],
+    "typing_think_pause_range": [
+      0.35,
+      1.05
+    ],
+    "typing_burst_len_range": [
+      3,
+      8
+    ],
+    "typing_think_pause_prob": 0.045,
+    "max_key_gap_s": 1.15,
+    "force_one_correction": true,
+    "typo_rate": 0.0,
+    "scroll": true,
+    "pause_rhythm": false,
+    "idle": false
+  },
+  "C4": {
+    "pointer": true,
+    "curved": true,
+    "micro_adjust": false,
+    "jitter_px": 0.22,
+    "bow_min": 0.025,
+    "bow_max": 0.09,
+    "undershoot_prob": 0.0,
+    "duration_scale": 1.05,
+    "typing": true,
+    "typing_median_s": 0.105,
+    "typing_sigma": 0.34,
+    "field_start_pause_range": [
+      0.25,
+      0.85
+    ],
+    "word_pause_range": [
+      0.04,
+      0.22
+    ],
+    "burst_pause_range": [
+      0.1,
+      0.38
+    ],
+    "sentence_pause_range": [
+      0.24,
+      0.85
+    ],
+    "typing_think_pause_range": [
+      0.35,
+      1.05
+    ],
+    "typing_burst_len_range": [
+      3,
+      8
+    ],
+    "typing_think_pause_prob": 0.045,
+    "max_key_gap_s": 1.15,
+    "force_one_correction": false,
+    "typo_rate": 0.0,
+    "scroll": true,
+    "pause_rhythm": false,
+    "idle": false
+  },
+  "C5": {
+    "pointer": true,
+    "curved": true,
+    "micro_adjust": false,
+    "jitter_px": 0.22,
+    "bow_min": 0.025,
+    "bow_max": 0.09,
+    "undershoot_prob": 0.0,
+    "duration_scale": 1.05,
+    "typing": true,
+    "typing_median_s": 0.105,
+    "typing_sigma": 0.34,
+    "field_start_pause_range": [
+      0.25,
+      0.85
+    ],
+    "word_pause_range": [
+      0.04,
+      0.22
+    ],
+    "burst_pause_range": [
+      0.1,
+      0.38
+    ],
+    "sentence_pause_range": [
+      0.24,
+      0.85
+    ],
+    "typing_think_pause_range": [
+      0.35,
+      1.05
+    ],
+    "typing_burst_len_range": [
+      3,
+      8
+    ],
+    "typing_think_pause_prob": 0.045,
+    "max_key_gap_s": 1.15,
+    "force_one_correction": false,
+    "typo_rate": 0.0,
+    "scroll": true,
+    "pause_rhythm": true,
+    "idle": false
+  },
+  "C6": {
+    "pointer": true,
+    "curved": true,
+    "micro_adjust": false,
+    "jitter_px": 0.22,
+    "bow_min": 0.025,
+    "bow_max": 0.09,
+    "undershoot_prob": 0.0,
+    "duration_scale": 1.05,
+    "typing": true,
+    "typing_median_s": 0.105,
+    "typing_sigma": 0.34,
+    "field_start_pause_range": [
+      0.25,
+      0.85
+    ],
+    "word_pause_range": [
+      0.04,
+      0.22
+    ],
+    "burst_pause_range": [
+      0.1,
+      0.38
+    ],
+    "sentence_pause_range": [
+      0.24,
+      0.85
+    ],
+    "typing_think_pause_range": [
+      0.35,
+      1.05
+    ],
+    "typing_burst_len_range": [
+      3,
+      8
+    ],
+    "typing_think_pause_prob": 0.045,
+    "max_key_gap_s": 1.15,
+    "force_one_correction": false,
+    "typo_rate": 0.0,
+    "scroll": true,
+    "pause_rhythm": true,
+    "idle": false
+  }
+}

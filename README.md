@@ -4,6 +4,7 @@
 
 | 작업 | 시작점 |
 |---|---|
+| **100개 영상별 상세 제작법** | [제작 매뉴얼](docs/production/README.md) · [V001–V100 개별 카드](docs/production/CARDS.md) · [엑셀과 과제지 ZIP](https://raw.githubusercontent.com/dlwlsrnjs/Chi_Cue/main/docs/production/guide_100.zip) |
 | 사람 촬영 | Windows에서 [human_windows.bat](human_windows.bat) 또는 아래 human 명령 |
 | 20개 과제 지시문, 조건 배정, V 번호 | [제작표와 한·영 과제 카드](SCENARIOS.md) |
 | 수치, 단서별 조작, 논문과 구현 차이 | [제작 프로토콜](PROTOCOL.md) |
