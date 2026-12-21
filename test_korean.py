@@ -25,7 +25,7 @@ class KoreanCapture(unittest.TestCase):
                 clearInterval(timer);
                 document.querySelector('select').value='S14';
                 document.querySelector('#check').click();
-                document.querySelector('button').click()
+                document.querySelector('details button').click()
             },40)}""")
             self.assertEqual(choose(home,'test'),'S14')
             home.close()
@@ -139,7 +139,7 @@ class KoreanCapture(unittest.TestCase):
                 }
                 select.value='S01';select.onchange();cue.value='C3';
                 document.querySelector('#check').click();
-                document.querySelector('button').click()
+                document.querySelector('details button').click()
             },40)}""")
             self.assertEqual(choose(home,'test'),'S01/C3')
             self.assertEqual(home.evaluate('window.options'),{s:['BASE',*v['cues']] for s,v in BANK.items()})

@@ -35,6 +35,13 @@ def choose(page, batch):
             document.querySelector('select').add(new Option(s+'　'+label,s))
         })
     }""",[NAMES,batch,BANK,GUIDES])
+    from team_queue import plan, progress
+    counts={a:len(progress(BASE,plan(a))) for a in 'ABC'}
+    page.evaluate('''counts=>document.querySelectorAll('[data-owner]').forEach(b=>{
+        const n=counts[b.dataset.owner];
+        b.querySelector('span').textContent=n+'/40 저장 · '+(n===40?'완료':n?'이어하기':'시작');
+        b.disabled=false;
+    })''',counts)
     page.wait_for_function('window.assigned',timeout=0)
     return page.evaluate('window.assigned')
 
@@ -67,6 +74,16 @@ def main():
                 return
             raise
         if not sid:
+            return
+        if sid in ('A','B','C'):
+            from team_queue import run_team
+            try:
+                run_team(browser,home,BASE,sid,message)
+            except Error:
+                if not browser.is_connected() or not any(p for p in browser.contexts if p.pages and home not in p.pages):
+                    message('녹화를 중단했습니다. 다시 실행해 같은 담당을 선택하면 저장되지 않은 회차부터 시작합니다.')
+                else:
+                    raise
             return
         batch=home.locator('#batch').input_value()
         if not re.fullmatch('[A-Za-z0-9][A-Za-z0-9_-]{0,47}',batch):

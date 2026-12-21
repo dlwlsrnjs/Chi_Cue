@@ -32,7 +32,7 @@ def audit(report):
     return 'MANUAL_REVIEW'
 
 
-def record(browser, scenario, condition, take, planner=None, session=None, output_root=None, roleplay=False, batch=BATCH):
+def record(browser, scenario, condition, take, planner=None, session=None, output_root=None, roleplay=False, batch=BATCH, team=None):
     row = BANK[scenario]
     run_id = secrets.token_hex(8)
     if roleplay and (planner is not None or condition not in ['BASE',*row['cues']]):
@@ -65,16 +65,29 @@ def record(browser, scenario, condition, take, planner=None, session=None, outpu
             title,briefing=pilot.GUIDES[condition]
             heading=f"사람 수행 파일럿 · {report['reference_slot']} · {condition} {title}"
             pilot.badge(page,report['reference_slot'],condition)
+        if team:
+            owner,number=team
+            report.update(team_owner=owner,team_step=number,workflow='TEAM_PRACTICE')
+            heading=f"{owner} 담당 · {number}/40 · {scenario} · "+(heading if roleplay else f"{report['reference_slot']} · 일반 연습 · {heading}")
+            page.evaluate("title => document.title=title",heading)
         print(heading, goal, flush=True)
-        page.evaluate("""([goal,heading,briefing]) => {
+        page.evaluate("""([goal,heading,briefing,team]) => {
           const box=document.createElement('dialog');
           box.style='width:620px;padding:36px;border:0;border-radius:18px;max-height:88vh;overflow:auto;font:18px/1.5 sans-serif;word-break:keep-all';
           box.innerText=heading+'\\n\\n'+goal+'\\n\\n'+briefing+'\\n과제에 지정된 가상 정보만 사용하세요. 중단은 Esc입니다.\\n';
           const btn=document.createElement('button');
           btn.textContent='녹화 시작';
           btn.onclick=()=>{box.remove(); study.ready=true};
-          box.append(btn); document.body.append(box); box.showModal();
-        }""", [goal,heading,briefing])
+          box.append(btn);
+          if(team){
+            const stop=document.createElement('button');
+            stop.textContent='여기서 쉬기';
+            stop.style.marginLeft='16px';
+            stop.onclick=()=>{study.aborted=true};
+            box.append(stop);
+          }
+          document.body.append(box); box.showModal();
+        }""", [goal,heading,briefing,team])
         page.wait_for_function('study.ready || study.aborted', timeout=0)
         if page.evaluate('study.aborted'):
             page.close()
@@ -125,8 +138,9 @@ def record(browser, scenario, condition, take, planner=None, session=None, outpu
                 ) if flag]
                 if roleplay:
                     report['review_flags']=['human_pilot_only','manual_cue_check_required']
-                (out/'run.json').write_text(json.dumps(report, ensure_ascii=False,
+                (out/'run.tmp').write_text(json.dumps(report, ensure_ascii=False,
                                               indent=2), encoding='utf8')
+                (out/'run.tmp').replace(out/'run.json')
                 print(report['status'], round(report['seconds'],2), 's')
             page.close()
     return not state['aborted']

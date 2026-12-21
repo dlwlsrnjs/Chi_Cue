@@ -6,6 +6,7 @@ on:
     paths:
       - windows/ChiCue.exe
       - windows/check_download.py
+      - windows/check_team.py
       - .github/workflows/windows-recorder.yml
 permissions:
   contents: read
@@ -32,3 +33,28 @@ jobs:
           python -m pip install pywinauto==0.6.9
       - name: Test the Windows UI and decode recordings
         run: python -u windows/check_download.py
+  team:
+    strategy:
+      fail-fast: false
+      matrix:
+        owner: [A, B, C]
+    runs-on: windows-2022
+    timeout-minutes: 20
+    env:
+      TEAM_OWNER: ${{ matrix.owner }}
+      CHI_CUE_BATCH: team_test
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Download the public EXE and verify its digest
+        shell: pwsh
+        run: |
+          $exe = Join-Path $env:RUNNER_TEMP 'ChiCue.exe'
+          curl.exe --fail --retry 4 --retry-all-errors -L "https://raw.githubusercontent.com/$env:GITHUB_REPOSITORY/$env:GITHUB_SHA/windows/ChiCue.exe" -o $exe
+          if ($LASTEXITCODE) { throw 'Download failed' }
+          if ((Get-FileHash $exe).Hash.ToLower() -ne (Get-Content windows/ChiCue.exe.sha256).Split(' ')[0]) { throw 'Unexpected digest' }
+          python -m pip install pywinauto==0.6.9 pillow
+      - name: Check automatic progression, restarts and all 40 recordings
+        run: python -u windows/check_team.py

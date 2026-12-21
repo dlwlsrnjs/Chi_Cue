@@ -28,7 +28,7 @@ def digest(path):
 def source_digest():
     root = Path(__file__).resolve().parent
     h = hashlib.sha256()
-    for pattern in ("*.py", "*.json", "static/*", "templates/*", "locks/*.txt"):
+    for pattern in ("*.py", "*.json", "static/*", "templates/*", "locks/*.txt", "windows/team/assignments.csv"):
         for path in sorted(root.glob(pattern)):
             if path.is_file():
                 h.update(path.relative_to(root).as_posix().encode())

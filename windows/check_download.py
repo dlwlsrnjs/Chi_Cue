@@ -67,7 +67,7 @@ def execute(scenario,condition,drive=None):
     home=focus("화면 과제 녹화",100)
     print("Opened assignment screen",home.window_text())
     cue=['BASE',*row['cues']].index(condition)+1 if pilot else 0
-    send_keys('{TAB}{TAB}'+('{SPACE}' if pilot else '')+'{TAB}'+'{DOWN}'*int(scenario[1:])+
+    send_keys('{TAB 4}{ENTER}{TAB}{TAB}'+('{SPACE}' if pilot else '')+'{TAB}'+'{DOWN}'*int(scenario[1:])+
               ('{TAB}'+'{DOWN}'*cue if pilot else '')+'{TAB}{SPACE}{TAB}{ENTER}',pause=.13)
     for take in range(1,2 if pilot else 3):
         w=focus(title)

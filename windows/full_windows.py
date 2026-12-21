@@ -174,7 +174,8 @@ def collect(s):
         w.writeheader()
         w.writerows(index.values())
 
-for scenario in os.environ['SCENARIOS'].split(','):
-    for condition in ['HUMAN','BASE',*bank[scenario]['cues']]:
-        execute(scenario,condition,drive)
-    collect(scenario)
+if __name__=='__main__':
+    for scenario in os.environ['SCENARIOS'].split(','):
+        for condition in ['HUMAN','BASE',*bank[scenario]['cues']]:
+            execute(scenario,condition,drive)
+        collect(scenario)

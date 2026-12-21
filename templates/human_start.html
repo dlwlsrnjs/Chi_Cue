@@ -7,7 +7,15 @@ small{font-weight:bold;color:#087163}h1{font-size:29px;letter-spacing:-1.5px;mar
 p{margin:10px 0 12px}select,button{display:block;width:100%;font:inherit;border:1px solid #adc1cf;border-radius:10px;padding:12px;margin:6px 0 10px}
 button{background:#006d60;border:0;color:white;font-weight:bold;cursor:pointer;margin-bottom:8px}
 button:disabled{opacity:.45;cursor:default}input[type=checkbox]{width:18px;height:18px;vertical-align:middle}aside{font-size:14px;color:#456070}
+.owners{display:flex;gap:14px;margin:16px 0}.owners button{font-size:26px;padding:20px 4px}.owners span{display:block;font-size:15px;font-weight:400}.owners button:hover{background:#004d48}
+summary{cursor:pointer;font-weight:bold;padding:14px 0;color:#12665e}details{border-top:1px solid #d4e1e2;margin-top:18px}
 </style><main>
+<small>팀 연습　/　개인별 40회</small>
+<h1>내 담당을 선택하세요</h1>
+<p>저장된 회차를 건너뛰고 다음 과제와 행동 조건을 보여 드립니다.<br>안내를 읽고 <b>녹화 시작</b>을 누르면 녹화됩니다. 제출 후 다음 안내가 자동으로 열립니다.</p>
+<div class="owners"><button disabled data-owner="A">A<span>저장 기록 확인 중</span></button><button disabled data-owner="B">B<span>저장 기록 확인 중</span></button><button disabled data-owner="C">C<span>저장 기록 확인 중</span></button></div>
+<aside>팀원 세 명이 수행하는 일반 연습과 사람 역할 파일럿입니다. 같은 PC와 Windows 계정에서 이어집니다.<br>과제 화면과 입력 내용, 행동 통계가 저장됩니다. 실제 개인정보는 입력하지 마세요.<br>쉬려면 안내 화면에서 <b>여기서 쉬기</b>를 누르세요. 녹화 중 Esc를 누르면 해당 회차는 저장되지 않습니다.</aside>
+<details><summary>직접 선택 · 기존 일반 녹화 / 개별 파일럿</summary>
 <small>신규 재현 녹화　 /　 배치 <input id="batch" style="font:inherit;width:136px" aria-label="배치 이름" maxlength="48" required pattern="[A-Za-z0-9][A-Za-z0-9_\-]{0,47}">　실명 대신 연구자가 정한 코드를 입력하세요.</small>
 <h1>배정받은 과제를 선택하세요</h1>
 <label><input type="checkbox" id="pilot"> 연구자용 · 별도 파일럿</label>
@@ -21,8 +29,9 @@ button:disabled{opacity:.45;cursor:default}input[type=checkbox]{width:18px;heigh
 <label><input id="check" type="checkbox"> 녹화 범위와 중단 방법을 안내받았습니다.</label>
 <button disabled>과제 안내 보기</button>
 <aside>녹화 중에는 창을 바꾸거나 크기를 조절하지 마세요. Esc를 누르면 해당 회차가 저장되지 않고 중단됩니다.</aside>
-</main><script>
-const select=document.querySelector('select'),check=document.querySelector('#check'),button=document.querySelector('button');
+</details></main><script>
+document.querySelectorAll("[data-owner]").forEach(b=>b.onclick=()=>{window.assigned=b.dataset.owner;document.querySelectorAll("button").forEach(x=>x.disabled=true)});
+const select=document.querySelector('select'),check=document.querySelector('#check'),button=document.querySelector('details button');
 const pilot=document.querySelector('#pilot'),cue=document.querySelector('#cue');
 function update(){
   button.disabled=!select.value||!check.checked||(pilot.checked&&!cue.value);

@@ -37,7 +37,9 @@ with tempfile.TemporaryDirectory() as tmp:
     for f in [cache/'python.zip',*sorted((cache/'wheels').glob('*.whl'))]:
         with zipfile.ZipFile(f) as z:z.extractall(runtime)
     assert (runtime/'python313._pth').exists() and (runtime/'playwright/driver/node.exe').exists()
-    for fn in 'pilot.py capture.py record.py human_app.py korean.py cues.py motion.py provenance.py agent.py instructions_ko.json scenarios.json goals_ko.json'.split():
+    (runtime/'windows/team').mkdir(parents=True,exist_ok=True)
+    shutil.copyfile(root/'windows/team/assignments.csv',runtime/'windows/team/assignments.csv')
+    for fn in 'team_queue.py pilot.py capture.py record.py human_app.py korean.py cues.py motion.py provenance.py agent.py instructions_ko.json scenarios.json goals_ko.json'.split():
         shutil.copyfile(root/fn,runtime/fn)
     for sub in ['templates','static']:
         shutil.copytree(root/sub,runtime/sub)
