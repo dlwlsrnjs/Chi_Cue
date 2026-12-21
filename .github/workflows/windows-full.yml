@@ -1,0 +1,72 @@
+name: All 100 Windows recording assignments
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [windows/full_windows.py, .github/workflows/windows-full.yml]
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: windows-2022
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        scenario: [S10,S14,S03,S04,S01,S02,S09,S20,S05,S15,S07,S08,S11,S12,S13,S16,S17,S18,S19,S06]
+    env:
+      PYTHONUTF8: "1"
+      CHI_CUE_BATCH: automatic_qa
+      SCENARIOS: ${{ matrix.scenario }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Get the exact public executable
+        shell: pwsh
+        run: |
+          $exe = Join-Path $env:RUNNER_TEMP 'ChiCue.exe'
+          curl.exe --fail --retry 4 --retry-all-errors -L "https://raw.githubusercontent.com/$env:GITHUB_REPOSITORY/$env:GITHUB_SHA/windows/ChiCue.exe" -o $exe
+          if ($LASTEXITCODE) { throw 'Download failed' }
+          if ((Get-FileHash $exe).Hash.ToLower() -ne (Get-Content windows/ChiCue.exe.sha256).Split(' ')[0]) { throw 'Unexpected digest' }
+          python -m pip install pywinauto==0.6.9 pillow
+      - name: Record 6 takes and validate originals and labelled copies
+        run: python -u windows/full_windows.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: automated-test-${{ matrix.scenario }}
+          path: test_export
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
+  combine:
+    runs-on: ubuntu-latest
+    needs: capture
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: automated-test-S*
+          merge-multiple: true
+          path: full
+      - run: python windows/assemble_tests.py full
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ChiCue-Windows-100-automated-tests
+          path: full
+          retention-days: 90
+          if-no-files-found: error
+          overwrite: true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ChiCue-Windows-logs-and-timings
+          path: |
+            full/**/*.json
+            full/**/*.csv
+            full/README_KO.txt
+          retention-days: 90
+          if-no-files-found: error
+          overwrite: true

@@ -50,14 +50,15 @@ def focus(title, timeout=45):
     return win
 
 bank=json.loads(Path('scenarios.json').read_text(encoding='utf8'))
-def execute(scenario,condition):
+def execute(scenario,condition,drive=None):
     pilot=condition!='HUMAN'
     row=bank[scenario]
     forum=row['task']=='forum'
-    title='게시판 댓글 작성' if forum else '자료실에서 정보 찾기'
+    title=dict(search='자료실에서 정보 찾기',booking='회의실 예약',flight='항공권 예약',shopping='온라인 쇼핑',
+               forum='게시판 댓글 작성',form='비품 반납 양식 작성',compare='노트북 비교')[row['task']]
     count=len(list(root.glob('outputs/**/run.json')))
     proc=subprocess.Popen([str(exe)])
-    if not pilot:
+    if not root.exists():
         consent=focus("ChiCue 한국어 녹화기")
         consents=[b for b in consent.children() if b.control_id()==6]
         assert len(consents)==1
@@ -67,13 +68,15 @@ def execute(scenario,condition):
     print("Opened assignment screen",home.window_text())
     cue=['BASE',*row['cues']].index(condition)+1 if pilot else 0
     send_keys('{TAB}{TAB}'+('{SPACE}' if pilot else '')+'{TAB}'+'{DOWN}'*int(scenario[1:])+
-              ('{TAB}'+'{DOWN}'*cue if pilot else '')+'{TAB}{SPACE}{TAB}{ENTER}',pause=.20)
+              ('{TAB}'+'{DOWN}'*cue if pilot else '')+'{TAB}{SPACE}{TAB}{ENTER}',pause=.13)
     for take in range(1,2 if pilot else 3):
         w=focus(title)
         print("Opened",scenario,condition,take,w.window_text())
         send_keys('{ENTER}')
         time.sleep(1.1)
-        if forum:
+        if drive:
+            drive(w,scenario,condition)
+        elif forum:
             if condition=='C1':
                 from pywinauto.mouse import move
                 for xy in [(155,240),(194,230),(240,218),(283,220),(305,227),(303,229)]:
@@ -104,59 +107,60 @@ def execute(scenario,condition):
     proc.wait(timeout=25)
     assert proc.returncode==0
 
-execute('S01','HUMAN')
-assignments={'BASE':'S01','C3':'S01','C6':'S01','C2':'S07','C1':'S02','C5':'S02','C4':'S06'}
-for cue,sid in assignments.items():
-    execute(sid,cue)
-out=root/'outputs'
-human=out/'reproductions/batch-win_test/S01/HUMAN'
-pilot=out/'human_roleplay_pilots/batch-win_test'
-runs=list(human.glob('*/run.json'))+list(pilot.glob('S*/PILOT_*/*/run.json'))
-assert len(runs)==9 and len(list(out.rglob('run.json')))==len(list(out.rglob('video.mp4')))==9
-ffmpeg=next(root.glob('ko-*/imageio_ffmpeg/binaries/ffmpeg*.exe'))
-sessions=set()
-takes=set()
-for path in runs:
-    r=json.loads(path.read_text(encoding='utf8'))
-    video=path.with_name('video.mp4')
-    assert r['sha256']==hashlib.sha256(video.read_bytes()).hexdigest()
-    assert r['submitted'] and not r['aborted'] and r['fps']==30 and r['ui_locale']=='ko-KR'
-    assert r['captured_updates']>=2 and r['frames']/30==r['seconds'] and r['seconds']>1
-    probe=subprocess.run([str(ffmpeg),'-hide_banner','-i',str(video)],capture_output=True)
-    assert b'1280x720' in probe.stderr and b'30 fps' in probe.stderr and b'Audio:' not in probe.stderr
-    assert r['provenance'].encode() in video.read_bytes()
-    # Burned-in badge uses dark orange, while ordinary captures have a blue header.
-    rgb=subprocess.check_output([str(ffmpeg),'-v','error','-i',str(video),'-frames:v','1',
-                                 '-vf','crop=400:40:880:0','-pix_fmt','rgb24','-f','rawvideo','-'])
-    orange=sum(1 for R,G,B in zip(rgb[::3],rgb[1::3],rgb[2::3]) if 92<R<140 and 27<G<70 and B<33)
-    print('1280x720 30fps, badge pixels:',orange)
-    assert (orange>1000)==(r['condition']!='HUMAN')
-    data=subprocess.check_output([str(ffmpeg),'-v','error','-xerror','-i',str(video),'-pix_fmt','gray','-f','rawvideo','-'])
-    size=1280*720
-    assert len(data)==r['frames']*size and data[:size]!=data[-size:]
-    if r['condition']=='HUMAN':
-        assert r['status']=='MANUAL_REVIEW' and r['reference_slot']=='V074'
-        sessions.add(r['session'])
-        takes.add(r['take'])
-    else:
-        c=r['assigned_condition']
-        assert r['condition']=='PILOT_'+c and r['provenance']=='HUMAN_ROLEPLAY_PILOT'
-        assert r['scenario']==assignments[c] and r['operator']=='human' and r['status']=='PILOT_REVIEW'
-        assert r['reference_slot']==bank[assignments[c]]['videos'][c]
-        if c=='C3':
-            assert r['metrics']['backspaces']==1
-        if c=='C1':
-            assert r['metrics']['pointerDistance']>0
-        if c=='C4':
-            assert r['metrics']['scrollEvents']>0
-        with (pilot/'pilot_index.csv').open(encoding='utf-8-sig') as f:
-            rows=list(csv.DictReader(f))
-        assert len(rows)==7 and {x['assigned_condition'] for x in rows}==set(assignments)
-        entry=next(x for x in rows if x['run']==r['run'])
-        assert entry['sha256']==r['sha256'] and pilot/entry['file']==video
-        assert entry['reference_slot']==r['reference_slot'] and entry['assigned_condition']==c
-        assert float(entry['seconds'])==r['seconds']
-        for key in ['backspaces','scrollEvents','scrollReversals','revisits','clicks','lostFocus','resized']:
-            assert int(entry[key])==r['metrics'][key]
-    print("Decoded and verified",r['condition'],r['take'],r['seconds'],r['frames'],r['status'])
-assert takes=={1,2} and len(sessions)==1
+if __name__=='__main__':
+    execute('S01','HUMAN')
+    assignments={'BASE':'S01','C3':'S01','C6':'S01','C2':'S07','C1':'S02','C5':'S02','C4':'S06'}
+    for cue,sid in assignments.items():
+        execute(sid,cue)
+    out=root/'outputs'
+    human=out/'reproductions/batch-win_test/S01/HUMAN'
+    pilot=out/'human_roleplay_pilots/batch-win_test'
+    runs=list(human.glob('*/run.json'))+list(pilot.glob('S*/PILOT_*/*/run.json'))
+    assert len(runs)==9 and len(list(out.rglob('run.json')))==len(list(out.rglob('video.mp4')))==9
+    ffmpeg=next(root.glob('ko-*/imageio_ffmpeg/binaries/ffmpeg*.exe'))
+    sessions=set()
+    takes=set()
+    for path in runs:
+        r=json.loads(path.read_text(encoding='utf8'))
+        video=path.with_name('video.mp4')
+        assert r['sha256']==hashlib.sha256(video.read_bytes()).hexdigest()
+        assert r['submitted'] and not r['aborted'] and r['fps']==30 and r['ui_locale']=='ko-KR'
+        assert r['captured_updates']>=2 and r['frames']/30==r['seconds'] and r['seconds']>1
+        probe=subprocess.run([str(ffmpeg),'-hide_banner','-i',str(video)],capture_output=True)
+        assert b'1280x720' in probe.stderr and b'30 fps' in probe.stderr and b'Audio:' not in probe.stderr
+        assert r['provenance'].encode() in video.read_bytes()
+        # Burned-in badge uses dark orange, while ordinary captures have a blue header.
+        rgb=subprocess.check_output([str(ffmpeg),'-v','error','-i',str(video),'-frames:v','1',
+                                     '-vf','crop=400:40:880:0','-pix_fmt','rgb24','-f','rawvideo','-'])
+        orange=sum(1 for R,G,B in zip(rgb[::3],rgb[1::3],rgb[2::3]) if 92<R<140 and 27<G<70 and B<33)
+        print('1280x720 30fps, badge pixels:',orange)
+        assert (orange>1000)==(r['condition']!='HUMAN')
+        data=subprocess.check_output([str(ffmpeg),'-v','error','-xerror','-i',str(video),'-pix_fmt','gray','-f','rawvideo','-'])
+        size=1280*720
+        assert len(data)==r['frames']*size and data[:size]!=data[-size:]
+        if r['condition']=='HUMAN':
+            assert r['status']=='MANUAL_REVIEW' and r['reference_slot']=='V074'
+            sessions.add(r['session'])
+            takes.add(r['take'])
+        else:
+            c=r['assigned_condition']
+            assert r['condition']=='PILOT_'+c and r['provenance']=='HUMAN_ROLEPLAY_PILOT'
+            assert r['scenario']==assignments[c] and r['operator']=='human' and r['status']=='PILOT_REVIEW'
+            assert r['reference_slot']==bank[assignments[c]]['videos'][c]
+            if c=='C3':
+                assert r['metrics']['backspaces']==1
+            if c=='C1':
+                assert r['metrics']['pointerDistance']>0
+            if c=='C4':
+                assert r['metrics']['scrollEvents']>0
+            with (pilot/'pilot_index.csv').open(encoding='utf-8-sig') as f:
+                rows=list(csv.DictReader(f))
+            assert len(rows)==7 and {x['assigned_condition'] for x in rows}==set(assignments)
+            entry=next(x for x in rows if x['run']==r['run'])
+            assert entry['sha256']==r['sha256'] and pilot/entry['file']==video
+            assert entry['reference_slot']==r['reference_slot'] and entry['assigned_condition']==c
+            assert float(entry['seconds'])==r['seconds']
+            for key in ['backspaces','scrollEvents','scrollReversals','revisits','clicks','lostFocus','resized']:
+                assert int(entry[key])==r['metrics'][key]
+        print("Decoded and verified",r['condition'],r['take'],r['seconds'],r['frames'],r['status'])
+    assert takes=={1,2} and len(sessions)==1
